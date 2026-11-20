@@ -51,4 +51,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pollsDao(): PollsDao
     abstract fun pollOptionsDao(): PollOptionsDao
     abstract fun pollVotesDao(): PollVotesDao
+
+    // H-05/H-06: only adds DAO queries; does not change existing Room tables.
+    abstract fun memberPollDao(): MemberPollDao
 }

@@ -3,39 +3,66 @@ package vn.udn.ute.tripmate.ui.member
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
-import androidx.fragment.app.DialogFragment
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 
-/** H-05 QR encoder. Requires com.google.zxing:core dependency from team catalog. */
-class InviteQrFragment : DialogFragment() {
-    override fun onCreateView(inflater: android.view.LayoutInflater, parent: ViewGroup?, state: Bundle?): View {
+/** H-05: the QR payload comes from Room trips.trip_code, not a hardcoded sample. */
+class InviteQrFragment : MemberRoomDialog() {
+    companion object {
+        fun newInstance(tripId: Long) = InviteQrFragment().apply {
+            arguments = MemberRoomDialog.arguments(tripId, 0L)
+        }
+    }
+
+    private lateinit var codeText: TextView
+    private lateinit var qrImage: ImageView
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
         val ctx = requireContext()
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
             setPadding(24, 24, 24, 24)
         }
-        root.addView(TextView(ctx).apply { text = "MÃ QR MỜI THAM GIA (DEMO)"; textSize = 20f })
-        root.addView(TextView(ctx).apply { text = "Mã: ${MemberDemoStore.TRIP_CODE}"; textSize = 17f })
-        val matrix = MultiFormatWriter().encode(
-            MemberDemoStore.TRIP_CODE, BarcodeFormat.QR_CODE, 500, 500
-        )
-        val pixels = IntArray(500 * 500)
-        for (y in 0 until 500) for (x in 0 until 500) {
-            pixels[y * 500 + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
+        root.addView(ctx.memberText("MÃ QR THAM GIA NHÓM", 20f, true))
+        codeText = ctx.memberText("Đang lấy mã chuyến đi…", 16f)
+        root.addView(codeText)
+        qrImage = ImageView(ctx).apply {
+            contentDescription = "Mã QR tham gia chuyến đi"
+            setBackgroundColor(Color.WHITE)
+            adjustViewBounds = true
         }
-        val bitmap = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888)
-        bitmap.setPixels(pixels, 0, 500, 0, 0, 500, 500)
-        root.addView(ImageView(ctx).apply { setImageBitmap(bitmap) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 600))
-        root.addView(TextView(ctx).apply {
-            text = "Khi có TripRepository, thay mã ví dụ bằng trip_code của chuyến đi."
-        })
-        return root
+        root.addView(qrImage, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 480
+        ))
+        root.addView(ctx.memberText("Gửi mã này cho người muốn xin tham gia chuyến đi.", 13f))
+        return ScrollView(ctx).apply { addView(root) }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        task {
+            val code = repository.tripCode(tripId)
+            if (!isAdded) return@task
+            codeText.text = "Mã chuyến đi: $code"
+            val size = 420
+            val matrix = MultiFormatWriter().encode(code, BarcodeFormat.QR_CODE, size, size)
+            val pixels = IntArray(size * size)
+            for (y in 0 until size) for (x in 0 until size) {
+                pixels[y * size + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
+            }
+            qrImage.setImageBitmap(Bitmap.createBitmap(
+                pixels, size, size, Bitmap.Config.ARGB_8888
+            ))
+        }
     }
 }

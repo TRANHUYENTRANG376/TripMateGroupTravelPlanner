@@ -1,31 +1,42 @@
 package vn.udn.ute.tripmate.ui.member
 
 import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
+import android.text.InputType
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
-import androidx.fragment.app.DialogFragment
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** H-06 demo poll UI: create, options, vote/change vote, auto close, manual close. */
-class GroupPollFragment : DialogFragment() {
-    private lateinit var content: LinearLayout
-    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
-
-    override fun onCreateView(inflater: android.view.LayoutInflater, parent: ViewGroup?, state: Bundle?): View {
-        content = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
+/** H-06: Room-backed create/add option/vote/change vote/close + deadline checks. */
+class GroupPollFragment : MemberRoomDialog() {
+    companion object {
+        fun newInstance(tripId: Long, currentUserId: Long) = GroupPollFragment().apply {
+            arguments = MemberRoomDialog.arguments(tripId, currentUserId)
         }
-        return ScrollView(requireContext()).apply { addView(content) }
+    }
+
+    private lateinit var content: LinearLayout
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val ctx = requireContext()
+        content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+            setPadding(24, 24, 24, 24)
+        }
+        return ScrollView(ctx).apply {
+            setBackgroundColor(Color.WHITE)
+            addView(content)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -33,61 +44,67 @@ class GroupPollFragment : DialogFragment() {
         render()
     }
 
-    private fun label(textValue: String, size: Float = 16f) {
-        content.addView(TextView(requireContext()).apply {
-            text = textValue; textSize = size; setPadding(0, dp(8), 0, dp(8))
-        })
-    }
-
-    private fun button(caption: String, action: () -> Unit) {
-        content.addView(Button(requireContext()).apply {
-            text = caption
-            setOnClickListener { action() }
-        })
-    }
-
-    private fun render() {
+    private fun render(): Unit = task {
+        val polls = repository.polls(tripId, actorUserId)
+        val leader = repository.isLeader(tripId, actorUserId)
+        if (!isAdded) return@task
+        val ctx = requireContext()
         content.removeAllViews()
-        label("BÌNH CHỌN NHÓM (DEMO)", 22f)
-        button("+ Tạo bình chọn") { createPollDialog() }
-        val polls = PollDemoStore.all(requireContext()).sortedByDescending { it.id }
-        if (polls.isEmpty()) label("Chưa có bình chọn nào")
-        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("vi", "VN"))
-        polls.forEach { p ->
-            val closed = PollRules.isClosed(p.deadlineAt, p.manuallyClosed, System.currentTimeMillis())
-            label(p.question, 19f)
-            label("Hạn: ${formatter.format(Date(p.deadlineAt))} • ${if (closed) "CLOSED" else "OPEN"}", 13f)
-            p.options.forEachIndexed { index, option ->
-                val count = PollRules.countVotes(p.votes, index)
-                val chosen = p.votes[MemberDemoStore.CURRENT_MEMBER_ID] == index
-                button("${if (chosen) "✓ " else ""}$option • $count phiếu") {
-                    if (PollDemoStore.vote(requireContext(), p.id, MemberDemoStore.CURRENT_MEMBER_ID, index)) {
-                        render() // Existing vote is replaced: uniqueness per member.
+        content.addView(ctx.memberText("BÌNH CHỌN NHÓM", 22f, true))
+        content.addView(ctx.memberButton("+ Tạo bình chọn") { createPollDialog() })
+        content.addView(ctx.memberButton("Làm mới / kiểm tra hạn chót") { render() })
+        if (polls.isEmpty()) content.addView(ctx.memberText("Chưa có bình chọn nào"))
+        val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("vi-VN"))
+        polls.forEach { entry ->
+            val poll = entry.poll
+            val closed = poll.status == "CLOSED" || poll.deadlineAt <= System.currentTimeMillis()
+            content.addView(ctx.memberText(poll.question, 19f, true))
+            content.addView(ctx.memberText(
+                "Hạn: ${formatter.format(Date(poll.deadlineAt))} • ${if (closed) "ĐÃ ĐÓNG" else "ĐANG MỞ"}", 13f
+            ))
+            entry.options.forEach { option ->
+                val selected = entry.myOptionId == option.option.optionId
+                val caption = "${if (selected) "✓ " else ""}${option.option.title} • ${option.votes} phiếu"
+                content.addView(ctx.memberButton(caption) {
+                    if (closed) {
+                        notify("Bình chọn đã đóng")
                     } else {
-                        Toast.makeText(requireContext(), "Bình chọn đã đóng", Toast.LENGTH_SHORT).show()
+                        task {
+                            repository.vote(tripId, actorUserId, poll.pollId, option.option.optionId)
+                            render()
+                        }
                     }
-                }
+                })
             }
             if (!closed) {
-                button("+ Thêm phương án") { addOptionDialog(p.id) }
-                button("Đóng bình chọn (demo trưởng nhóm)") {
-                    PollDemoStore.close(requireContext(), p.id)
-                    render()
+                content.addView(ctx.memberButton("+ Thêm phương án") {
+                    addOptionDialog(poll.pollId)
+                })
+                if (leader) {
+                    content.addView(ctx.memberButton("Đóng bình chọn") {
+                        task {
+                            repository.closePoll(tripId, actorUserId, poll.pollId)
+                            notify("Đã đóng bình chọn")
+                            render()
+                        }
+                    })
                 }
             }
+            content.addView(ctx.memberText("────────────────────────", 12f))
         }
-        label("Dữ liệu đang lưu cục bộ (SharedPreferences), chưa đồng bộ Room hay tài khoản thành viên.", 12f)
+        content.addView(ctx.memberText("Dữ liệu được lưu trong Room của chuyến đi.", 12f))
     }
 
     private fun createPollDialog() {
         val ctx = requireContext()
         val fields = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setPadding(24, 12, 24, 12)
         }
         val question = EditText(ctx).apply { hint = "Câu hỏi bình chọn" }
         val hours = EditText(ctx).apply {
-            hint = "Hạn chót (số giờ từ hiện tại)"; inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = "Hạn chót (số giờ kể từ hiện tại)"
+            inputType = InputType.TYPE_CLASS_NUMBER
             setText("24")
         }
         fields.addView(question)
@@ -97,11 +114,9 @@ class GroupPollFragment : DialogFragment() {
             .setView(fields)
             .setNegativeButton("Hủy", null)
             .setPositiveButton("Tạo") { _, _ ->
-                val h = hours.text.toString().toIntOrNull()
-                if (question.text.isNullOrBlank() || h == null || h <= 0 || h > 24 * 365) {
-                    Toast.makeText(ctx, "Nhập câu hỏi và hạn chót 1–8760 giờ", Toast.LENGTH_LONG).show()
-                } else {
-                    PollDemoStore.create(ctx, question.text.toString(), h)
+                task {
+                    repository.createPoll(tripId, actorUserId,
+                        question.text.toString(), hours.text.toString().toIntOrNull() ?: 0)
                     render()
                 }
             }.show()
@@ -109,15 +124,16 @@ class GroupPollFragment : DialogFragment() {
 
     private fun addOptionDialog(pollId: Long) {
         val ctx = requireContext()
-        val input = EditText(ctx).apply { hint = "Tên phương án" }
+        val title = EditText(ctx).apply { hint = "Tên phương án" }
         AlertDialog.Builder(ctx)
             .setTitle("Thêm phương án")
-            .setView(input)
+            .setView(title)
             .setNegativeButton("Hủy", null)
             .setPositiveButton("Thêm") { _, _ ->
-                if (input.text.isNullOrBlank()) return@setPositiveButton
-                PollDemoStore.addOption(ctx, pollId, input.text.toString())
-                render()
+                task {
+                    repository.addOption(tripId, actorUserId, pollId, title.text.toString())
+                    render()
+                }
             }.show()
     }
 }
