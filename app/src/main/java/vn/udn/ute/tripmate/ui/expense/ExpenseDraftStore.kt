@@ -16,7 +16,8 @@ data class ExpenseDraft(
     val splitMemberIds: List<Long>,
     val category: String,
     val expenseDate: Long,
-    val receiptImagePath: String?
+    val receiptImagePath: String?,
+    val note: String = ""
 )
 
 data class ExpenseMemberChoice(
@@ -61,7 +62,8 @@ object ExpenseDraftStore {
                 category = objectValue.optString("category"),
                 expenseDate = objectValue.optLong("expenseDate"),
                 receiptImagePath = objectValue.optString("receiptImagePath")
-                    .takeUnless { it.isBlank() }
+                    .takeUnless { it.isBlank() },
+                note = objectValue.optString("note")
             ))
         }
         return result.sortedWith(compareByDescending<ExpenseDraft> { it.expenseDate }.thenByDescending { it.id })
@@ -96,6 +98,7 @@ object ExpenseDraftStore {
                 put("category", draft.category)
                 put("expenseDate", draft.expenseDate)
                 put("receiptImagePath", draft.receiptImagePath ?: "")
+                put("note", draft.note)
             })
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

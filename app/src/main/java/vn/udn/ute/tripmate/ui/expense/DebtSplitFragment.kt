@@ -39,22 +39,21 @@ class DebtSplitFragment : DialogFragment() {
         val container = rootLayout ?: return
         container.removeAllViews()
         container.addView(TextView(ctx).apply {
-            text = "Chia nợ nhóm (demo)"
+            text = "Dư nợ nhóm (bản cục bộ)"
             textSize = 22f
         })
         val approved = ExpenseDraftStore.demoMembers()
             .filter { it.joinStatus == "APPROVED" }.map { it.id }
         val drafts = ExpenseDraftStore.all(ctx)
-        val payments: List<Pair<Long, Long>>
-        val splits: List<Pair<Long, Long>>
+        val payments = drafts.map { it.payerMemberId to it.amount }
+        val splits = drafts.flatMap { expense ->
+            DebtSimplifier.splitEqually(expense.amount, expense.splitMemberIds).toList()
+        }
         if (drafts.isEmpty()) {
-            payments = listOf(1L to 1_620_000L, 2L to 480_000L, 3L to 2_100_000L)
-            splits = listOf(1L,2L,3L,4L).map { it to 1_050_000L }
-        } else {
-            payments = drafts.map { it.payerMemberId to it.amount }
-            splits = drafts.flatMap { expense ->
-                DebtSimplifier.splitEqually(expense.amount, expense.splitMemberIds).toList()
-            }
+            container.addView(TextView(ctx).apply {
+                text = "Chưa có khoản chi nào, nên chưa có công nợ."
+            })
+            return
         }
         val prefs = ctx.getSharedPreferences(prefName, 0)
         val completedKeys = prefs.getStringSet("done", emptySet())?.toSet().orEmpty()
@@ -67,7 +66,7 @@ class DebtSplitFragment : DialogFragment() {
         val balances = try {
             DebtSimplifier.computeNetBalances(approved, payments, splits, completed)
         } catch (e: Exception) {
-            container.addView(TextView(ctx).apply { text = "Dữ liệu demo đã đổi, cần xóa trạng thái cũ: ${e.message}" })
+            container.addView(TextView(ctx).apply { text = "Công nợ cục bộ không hợp lệ: ${e.message}" })
             container.addView(Button(ctx).apply {
                 text = "Đặt lại trạng thái demo"
                 setOnClickListener { prefs.edit().remove("done").apply(); render() }

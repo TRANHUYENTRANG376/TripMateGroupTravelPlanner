@@ -143,6 +143,16 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditExpense"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Sửa khoản chi"
+            android:textColor="#FFFFFF"
+            app:backgroundTint="#0F7A63"
+            app:cornerRadius="14dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDeleteExpense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

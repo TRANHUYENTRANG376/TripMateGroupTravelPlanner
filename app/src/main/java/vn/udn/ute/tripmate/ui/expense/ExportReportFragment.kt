@@ -1,4 +1,3 @@
-
 package vn.udn.ute.tripmate.ui.expense
 
 import android.content.Intent
@@ -128,9 +127,7 @@ class ExportReportFragment : DialogFragment() {
                 text = """
                     Xuất thông tin chi tiêu của chuyến đi.
 
-                    Dữ liệu hiện tại lấy từ khoản chi nháp
-                    hoặc dữ liệu mẫu.
-
+                    Dữ liệu lấy từ các khoản chi đã lưu cục bộ.
                     Chưa kết nối lịch trình và công nợ Room.
                 """.trimIndent()
 
@@ -192,35 +189,6 @@ class ExportReportFragment : DialogFragment() {
             "dd/MM/yyyy",
             Locale("vi", "VN")
         )
-
-        // Du lieu mau neu chua co khoan chi
-        if (drafts.isEmpty()) {
-            return listOf(
-                ExpenseCsvWriter.Row(
-                    "21/11/2026",
-                    "Ăn tối hải sản",
-                    "Trần Huyền Trang",
-                    "Ăn uống",
-                    1_620_000L
-                ),
-
-                ExpenseCsvWriter.Row(
-                    "21/11/2026",
-                    "Ăn sáng",
-                    "Đoàn Thị Mai Hiền",
-                    "Ăn uống",
-                    480_000L
-                ),
-
-                ExpenseCsvWriter.Row(
-                    "22/11/2026",
-                    "Khách sạn Sala",
-                    "Hà An Huy",
-                    "Lưu trú",
-                    2_100_000L
-                )
-            )
-        }
 
         val names = ExpenseDraftStore
             .demoMembers()
@@ -335,6 +303,7 @@ class ExportReportFragment : DialogFragment() {
         )
 
         val rows = expenseRows()
+        if (rows.isEmpty()) drawLine("Chua co khoan chi nao.")
 
         rows.forEach { expense ->
 
@@ -367,59 +336,21 @@ class ExportReportFragment : DialogFragment() {
                     "Can ket noi Room de tinh chinh xac."
         )
 
-        // Chen anh hoa don neu co
-        val receiptPath = ExpenseDraftStore
-            .all(requireContext())
-            .firstOrNull {
-                it.receiptImagePath != null
+        // Include each receipt that exists, not only the first image.
+        ExpenseDraftStore.all(requireContext()).forEach { expense ->
+            val path = expense.receiptImagePath ?: return@forEach
+            val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+            val bitmap = BitmapFactory.decodeFile(path, options) ?: return@forEach
+            try {
+                if (y > 550f) startPage()
+                drawLine("Hoa don: ${expense.title}", 14f)
+                val scale = minOf(450f / bitmap.width, 200f / bitmap.height)
+                val target = RectF(40f, y, 40f + bitmap.width * scale, y + bitmap.height * scale)
+                currentPage?.canvas?.drawBitmap(bitmap, null, target, paint)
+                y = target.bottom + 20f
+            } finally {
+                bitmap.recycle()
             }
-            ?.receiptImagePath
-
-        val receipt = receiptPath?.let { path ->
-
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = 4
-            }
-
-            BitmapFactory.decodeFile(
-                path,
-                options
-            )
-        }
-
-        if (receipt != null) {
-
-            if (y > 560f) {
-                startPage()
-            }
-
-            drawLine(
-                "Anh hoa don",
-                16f
-            )
-
-            val scale = minOf(
-                450f / receipt.width,
-                200f / receipt.height
-            )
-
-            val target = RectF(
-                40f,
-                y,
-                40f + receipt.width * scale,
-                y + receipt.height * scale
-            )
-
-            currentPage?.canvas?.drawBitmap(
-                receipt,
-                null,
-                target,
-                paint
-            )
-
-            y = target.bottom + 20f
-
-            receipt.recycle()
         }
 
         // Hoan tat trang cuoi

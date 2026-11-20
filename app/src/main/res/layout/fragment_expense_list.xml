@@ -24,6 +24,14 @@
         android:textSize="14sp"
         android:textColor="#64748B" />
 
+    <Button
+        android:id="@+id/btnAddExpenseFromList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Thêm khoản chi"
+        android:backgroundTint="#0F7A63" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvExpenses"
         android:layout_width="match_parent"

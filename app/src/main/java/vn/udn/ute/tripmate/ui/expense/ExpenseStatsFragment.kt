@@ -21,15 +21,20 @@ class ExpenseStatsFragment : DialogFragment() {
             setPadding(dp(20), dp(16), dp(20), dp(20))
         }
         val drafts = ExpenseDraftStore.all(ctx)
-        val grouped = if (drafts.isEmpty()) {
-            linkedMapOf("Ăn uống" to 2_100_000L, "Lưu trú" to 2_100_000L)
-        } else drafts.groupBy { it.category }.mapValues { (_, items) -> items.sumOf { it.amount } }
+        val grouped = drafts.groupBy { it.category }
+            .mapValues { (_, items) -> items.sumOf { it.amount } }
         val heading = TextView(ctx).apply {
-            text = "Thống kê chi tiêu (demo)"
+            text = "Thống kê chi tiêu (bản cục bộ)"
             textSize = 21f
             setTextColor(android.graphics.Color.rgb(15,122,99))
         }
         layout.addView(heading)
+        if (drafts.isEmpty()) {
+            layout.addView(TextView(ctx).apply {
+                text = "Chưa có khoản chi nào. Hãy thêm khoản chi trước."
+                textSize = 15f
+            })
+        }
         val chart = DonutChartView(ctx).apply { setValues(grouped.values.toList()) }
         layout.addView(chart, LinearLayout.LayoutParams(dp(230), dp(230)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
         val total = grouped.values.sum()

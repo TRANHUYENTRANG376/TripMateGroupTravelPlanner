@@ -1,108 +1,99 @@
-
 package vn.udn.ute.tripmate.ui.expense
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
 import android.widget.TextView
 import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
+import androidx.fragment.app.DialogFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.ui.adapter.ExpenseAdapter
 import vn.udn.ute.tripmate.ui.adapter.ExpenseListRow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-class ExpenseListFragment :
-    Fragment(R.layout.fragment_expense_list) {
+/** H-01: đọc khoản chi cục bộ đã lưu, không còn 3 khoản chi giả cố định. */
+class ExpenseListFragment : DialogFragment(R.layout.fragment_expense_list) {
+    companion object {
+        const val CHANGED_RESULT = "expense_changed"
+    }
 
     private var recyclerView: RecyclerView? = null
+    private var listAdapter: ExpenseAdapter? = null
+    private var emptyView: TextView? = null
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val rv = view.findViewById<RecyclerView>(R.id.rvExpenses)
+        val empty = view.findViewById<TextView>(R.id.tvEmptyExpenses)
+        recyclerView = rv
+        emptyView = empty
 
-        val rvExpenses = view.findViewById<RecyclerView>(
-            R.id.rvExpenses
-        )
-
-        val tvEmptyExpenses = view.findViewById<TextView>(
-            R.id.tvEmptyExpenses
-        )
-
-        recyclerView = rvExpenses
-
-        val expenseAdapter = ExpenseAdapter { expenseId ->
-            if (
-                childFragmentManager.findFragmentByTag(
-                    "expense_detail"
-                ) == null
-            ) {
-                ExpenseDetailFragment.newInstance(expenseId)
-                    .show(
-                        childFragmentManager,
-                        "expense_detail"
-                    )
+        val adapter = ExpenseAdapter { id ->
+            if (childFragmentManager.findFragmentByTag("expense_detail") == null) {
+                ExpenseDetailFragment.newInstance(id)
+                    .show(childFragmentManager, "expense_detail")
+            }
+        }
+        listAdapter = adapter
+        rv.layoutManager = LinearLayoutManager(requireContext())
+        rv.adapter = adapter
+        view.findViewById<Button>(R.id.btnAddExpenseFromList).setOnClickListener {
+            if (childFragmentManager.findFragmentByTag("add_expense") == null) {
+                AddExpenseFragment.newInstance().show(childFragmentManager, "add_expense")
             }
         }
 
-        rvExpenses.layoutManager =
-            LinearLayoutManager(requireContext())
+        childFragmentManager.setFragmentResultListener(
+            AddExpenseFragment.RESULT_KEY, viewLifecycleOwner
+        ) { _, _ -> changed() }
+        childFragmentManager.setFragmentResultListener(
+            ExpenseDetailFragment.RESULT_KEY, viewLifecycleOwner
+        ) { _, _ -> changed() }
 
-        rvExpenses.adapter = expenseAdapter
-
-        // Du lieu mau, se thay bang Room Database
-        val sampleExpenses = listOf(
-            ExpenseListRow.DayHeader(
-                date = "Ngày 1"
-            ),
-            ExpenseListRow.Item(
-                id = 1L,
-                title = "Ăn tối hải sản",
-                payerName = "Trần Huyền Trang",
-                amount = 1_620_000L
-            ),
-            ExpenseListRow.Item(
-                id = 2L,
-                title = "Ăn sáng",
-                payerName = "Đoàn Thị Mai Hiền",
-                amount = 480_000L
-            ),
-            ExpenseListRow.DayHeader(
-                date = "Ngày 2"
-            ),
-            ExpenseListRow.Item(
-                id = 3L,
-                title = "Khách sạn Sala",
-                payerName = "Hà An Huy",
-                amount = 2_100_000L
-            )
-        )
-
-        showExpenses(
-            expenses = sampleExpenses,
-            adapter = expenseAdapter,
-            recyclerView = rvExpenses,
-            emptyView = tvEmptyExpenses
-        )
+        refresh()
     }
 
-    private fun showExpenses(
-        expenses: List<ExpenseListRow>,
-        adapter: ExpenseAdapter,
-        recyclerView: RecyclerView,
-        emptyView: TextView
-    ) {
-        adapter.submitList(expenses)
+    private fun changed() {
+        refresh()
+        parentFragmentManager.setFragmentResult(CHANGED_RESULT, Bundle())
+    }
 
-        emptyView.isVisible = expenses.isEmpty()
-        recyclerView.isVisible = expenses.isNotEmpty()
+    private fun refresh() {
+        val items = ExpenseDraftStore.all(requireContext())
+        val names = ExpenseDraftStore.demoMembers().associate { it.id to it.name }
+        val dateFormat = SimpleDateFormat("EEEE, dd/MM/yyyy", Locale("vi", "VN"))
+        val grouping = items.groupBy { dateFormat.format(Date(it.expenseDate)) }
+        val rows = grouping.flatMap { (date, dayItems) ->
+            listOf<ExpenseListRow>(ExpenseListRow.DayHeader(date)) +
+                dayItems.map { item ->
+                    ExpenseListRow.Item(
+                        id = item.id,
+                        title = item.title,
+                        payerName = names[item.payerMemberId] ?: "Thành viên #${item.payerMemberId}",
+                        amount = item.amount
+                    )
+                }
+        }
+        listAdapter?.submitList(rows)
+        emptyView?.isVisible = rows.isEmpty()
+        recyclerView?.isVisible = rows.isNotEmpty()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
     override fun onDestroyView() {
         recyclerView?.adapter = null
         recyclerView = null
+        listAdapter = null
+        emptyView = null
         super.onDestroyView()
     }
 }

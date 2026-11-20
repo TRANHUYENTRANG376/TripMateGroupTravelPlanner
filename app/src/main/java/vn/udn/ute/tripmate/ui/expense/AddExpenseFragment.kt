@@ -1,7 +1,7 @@
 package vn.udn.ute.tripmate.ui.expense
 
 import android.app.DatePickerDialog
-import android.net.Uri
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -65,22 +65,30 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
 
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val temp = pendingCameraFile
-        if (success && temp != null && temp.exists()) {
-            try {
-                val dest = receiptDestination("jpg")
-                temp.copyTo(dest, overwrite = true)
-                selectedReceiptPath = dest.absolutePath
-                view?.let { showReceipt(it) }
-            } catch (error: Exception) {
-                showError("Không thể lưu ảnh chụp: ${error.message}")
-            }
+        if (success && temp != null && temp.exists() && temp.length() > 0L) {
+            selectedReceiptPath = temp.absolutePath
+            view?.let { showReceipt(it) }
+        } else {
+            temp?.delete()
         }
-        temp?.delete()
         pendingCameraFile = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        pendingCameraFile = savedInstanceState?.getString("pending_camera_path")?.let(::File)
+        selectedReceiptPath = savedInstanceState?.getString("selected_receipt_path")
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pending_camera_path", pendingCameraFile?.absolutePath)
+        outState.putString("selected_receipt_path", selectedReceiptPath)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val noteInput = view.findViewById<EditText>(R.id.edtExpenseNote)
         val titleInput = view.findViewById<EditText>(R.id.edtExpenseTitle)
         val amountInput = view.findViewById<EditText>(R.id.edtExpenseAmount)
         val payerSpinner = view.findViewById<Spinner>(R.id.spinnerExpensePayer)
@@ -130,6 +138,7 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
             heading.text = "Sửa khoản chi"
             titleInput.setText(existing.title)
             amountInput.setText(existing.amount.toString())
+            noteInput.setText(existing.note)
             payerSpinner.setSelection(members.indexOfFirst { it.id == existing.payerMemberId }.coerceAtLeast(0))
             categorySpinner.setSelection(categories.indexOf(existing.category).coerceAtLeast(0))
             selectedDate = existing.expenseDate
@@ -142,7 +151,8 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
         view.findViewById<Button>(R.id.btnPickExpenseReceipt).setOnClickListener { pickImage.launch("image/*") }
         view.findViewById<Button>(R.id.btnTakeExpenseReceipt).setOnClickListener {
             try {
-                val temp = File.createTempFile("camera_", ".jpg", requireContext().cacheDir)
+                // Must be inside filesDir/receipts because FileProvider exposes only that path.
+                val temp = receiptDestination("jpg")
                 pendingCameraFile = temp
                 val uri = FileProvider.getUriForFile(
                     requireContext(), "${requireContext().packageName}.fileprovider", temp
@@ -171,13 +181,14 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
                         splitMemberIds = chosenMembers,
                         category = categories[categorySpinner.selectedItemPosition],
                         expenseDate = selectedDate,
-                        receiptImagePath = selectedReceiptPath
+                        receiptImagePath = selectedReceiptPath,
+                        note = noteInput.text.toString().trim()
                     )
                     val savedId = ExpenseDraftStore.save(requireContext(), draft)
                     parentFragmentManager.setFragmentResult(RESULT_KEY, Bundle().apply {
                         putLong("expense_id", savedId)
                     })
-                    showError("Đã lưu khoản chi demo")
+                    showError("Đã lưu khoản chi (bản cục bộ)")
                     dismiss()
                 }
             }
@@ -199,7 +210,8 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
         val file = selectedReceiptPath?.let(::File)
         if (file != null && file.isFile) {
             image.visibility = View.VISIBLE
-            image.setImageURI(Uri.fromFile(file))
+            val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+            image.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath, options))
         } else {
             image.setImageDrawable(null)
             image.visibility = View.GONE
