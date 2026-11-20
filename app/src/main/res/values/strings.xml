@@ -17,4 +17,28 @@
         Vượt ngân sách: %1$s
     </string>
 
+
+    <string name="expense_list_title">Danh sách chi tiêu</string>
+    <string name="expense_list_subtitle">Theo dõi các khoản chi trong chuyến đi</string>
+    <string name="expense_list_empty">Chưa có khoản chi nào</string>
+    <string name="expense_paid_by">Người trả: %1$s</string>
+    <string name="expense_item_clicked">Đã chọn khoản chi #%1$d</string>
+
+    <string name="expense_detail_title">Chi tiết khoản chi</string>
+    <string name="expense_detail_subtitle">Thông tin khoản chi trong chuyến đi</string>
+    <string name="expense_detail_payer_label">Người thanh toán</string>
+    <string name="expense_detail_date_label">Ngày chi tiêu</string>
+    <string name="expense_detail_category_label">Danh mục</string>
+    <string name="expense_detail_note_label">Ghi chú</string>
+    <string name="expense_detail_delete">Xóa khoản chi</string>
+
+    <string name="expense_confirm_delete_title">Xóa khoản chi?</string>
+    <string name="expense_confirm_delete_message">Bạn có chắc chắn muốn xóa khoản chi này không?</string>
+    <string name="expense_cancel">Hủy</string>
+    <string name="expense_confirm_delete">Xóa</string>
+    <string name="expense_demo_deleted">Đã ẩn khoản chi mẫu (chưa xóa trong Room)</string>
+    <string name="expense_undo">Hoàn tác</string>
+
+
+
 </resources>
