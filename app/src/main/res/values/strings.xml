@@ -1,3 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+
     <string name="app_name">TripMate</string>
+
+    <!-- H-01: Tong quan chi tieu -->
+
+    <string name="expense_budget_label">
+        Ngân sách: %1$s
+    </string>
+
+    <string name="expense_remaining_budget">
+        Ngân sách còn lại: %1$s
+    </string>
+
+    <string name="expense_over_budget">
+        Vượt ngân sách: %1$s
+    </string>
+
 </resources>
