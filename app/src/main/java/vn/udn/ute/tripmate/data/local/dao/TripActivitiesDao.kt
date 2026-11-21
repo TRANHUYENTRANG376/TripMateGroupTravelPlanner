@@ -60,4 +60,9 @@ interface TripActivitiesDao {
 
     @Query("DELETE FROM trip_activities WHERE trip_id = :tripId")
     suspend fun deleteActivitiesByTrip(tripId: Long)
+    suspend fun getFirstActivitiesByTrip(tripId: Long): List<TripActivitiesEntity>
+    suspend fun getFirstActivityOfDay(
+        tripId: Long,
+        dayIndex: Int
+    ): TripActivitiesEntity?
 }

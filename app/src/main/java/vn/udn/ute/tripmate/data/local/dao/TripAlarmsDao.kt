@@ -22,6 +22,11 @@ interface TripAlarmsDao {
         WHERE trip_id = :tripId AND user_id = :userId
         ORDER BY day_index ASC
     """)
+    suspend fun getAlarmsOnce(
+        tripId: Long,
+        userId: Long
+    ): List<TripAlarmsEntity>
+
     fun getAlarmsByTripAndUser(
         tripId: Long,
         userId: Long
@@ -49,4 +54,6 @@ interface TripAlarmsDao {
 
     @Query("DELETE FROM trip_alarms WHERE alarm_id = :alarmId")
     suspend fun deleteAlarm(alarmId: Long)
+    suspend fun getEnabledAlarmsFrom(fromDate: Long): List<TripAlarmsEntity>
+
 }
