@@ -39,4 +39,20 @@ interface PlaceReviewsDao {
         WHERE place_id = :placeId
     """)
     suspend fun getAverageRating(placeId: Long): Double?
+
+    @Query("""
+        SELECT * FROM place_reviews
+        WHERE place_id = :placeId
+        ORDER BY created_at DESC
+    """)
+    suspend fun getReviewsByPlaceOnce(placeId: Long): List<PlaceReviewsEntity>
+
+    @Query("""
+        SELECT COUNT(*) FROM place_reviews
+        WHERE place_id = :placeId
+    """)
+    suspend fun getReviewCountByPlace(placeId: Long): Int
+
+    @Query("SELECT * FROM place_reviews WHERE review_id = :reviewId LIMIT 1")
+    suspend fun getReviewById(reviewId: Long): PlaceReviewsEntity?
 }

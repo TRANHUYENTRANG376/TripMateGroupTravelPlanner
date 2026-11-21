@@ -32,4 +32,11 @@ interface PlaceImagesDao {
 
     @Query("DELETE FROM place_images WHERE place_id = :placeId")
     suspend fun deleteImagesByPlace(placeId: Long)
+
+    @Query("""
+        SELECT * FROM place_images
+        WHERE place_id = :placeId
+        ORDER BY sort_order ASC
+    """)
+    suspend fun getImagesByPlaceOnce(placeId: Long): List<PlaceImagesEntity>
 }

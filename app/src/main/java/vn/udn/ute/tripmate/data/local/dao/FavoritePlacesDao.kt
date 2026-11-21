@@ -37,4 +37,18 @@ interface FavoritePlacesDao {
 
     @Query("DELETE FROM favorite_places WHERE user_id = :userId")
     suspend fun clearFavorites(userId: Long)
+
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM favorite_places
+            WHERE user_id = :userId AND place_id = :placeId
+        )
+    """)
+    fun observeIsFavorite(
+        userId: Long,
+        placeId: Long
+    ): Flow<Boolean>
+
+    @Query("SELECT COUNT(*) FROM favorite_places WHERE user_id = :userId")
+    fun observeFavoriteCount(userId: Long): Flow<Int>
 }
