@@ -60,4 +60,62 @@ interface TripActivitiesDao {
 
     @Query("DELETE FROM trip_activities WHERE trip_id = :tripId")
     suspend fun deleteActivitiesByTrip(tripId: Long)
+
+    @Query("""
+        SELECT * FROM trip_activities a
+        WHERE a.trip_id = :tripId
+        AND a.order_index = (
+            SELECT MIN(b.order_index) FROM trip_activities b
+            WHERE b.trip_id = a.trip_id AND b.day_index = a.day_index
+        )
+        ORDER BY a.day_index ASC, a.start_time_min ASC
+    """)
+    suspend fun getFirstActivitiesByTrip(tripId: Long): List<TripActivitiesEntity>
+
+    @Query("""
+        SELECT * FROM trip_activities
+        WHERE trip_id = :tripId AND day_index = :dayIndex
+        ORDER BY order_index ASC, start_time_min ASC
+    """)
+    suspend fun getActivitiesByDayOnce(
+        tripId: Long,
+        dayIndex: Int
+    ): List<TripActivitiesEntity>
+
+    @Query("""
+        UPDATE trip_activities
+        SET order_index = :orderIndex, updated_at = :updatedAt
+        WHERE activity_id = :activityId
+    """)
+    suspend fun updateActivityOrder(
+        activityId: Long,
+        orderIndex: Int,
+        updatedAt: Long
+    )
+
+    @Query("""
+        SELECT COALESCE(SUM(distance_from_prev_km), 0.0)
+        FROM trip_activities
+        WHERE trip_id = :tripId AND day_index = :dayIndex AND order_index > 1
+    """)
+    suspend fun getTotalDistanceForDay(
+        tripId: Long,
+        dayIndex: Int
+    ): Double
+
+    @Query("""
+        SELECT COALESCE(SUM(travel_from_prev_min), 0)
+        FROM trip_activities
+        WHERE trip_id = :tripId AND day_index = :dayIndex AND order_index > 1
+    """)
+    suspend fun getTotalTravelTimeForDay(
+        tripId: Long,
+        dayIndex: Int
+    ): Int
+        LIMIT 1
+    """)
+    suspend fun getFirstActivityOfDay(
+        tripId: Long,
+        dayIndex: Int
+    ): TripActivitiesEntity?
 }

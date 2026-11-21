@@ -20,8 +20,14 @@ interface UsersDao {
     @Query("SELECT * FROM users WHERE user_id = :userId LIMIT 1")
     suspend fun getUserById(userId: Long): UsersEntity?
 
+    @Query("SELECT * FROM users WHERE user_id = :userId LIMIT 1")
+    fun observeUserById(userId: Long): Flow<UsersEntity?>
+
     @Query("SELECT * FROM users WHERE email = :email LIMIT 1")
     suspend fun getUserByEmail(email: String): UsersEntity?
+
+    @Query("SELECT * FROM users WHERE phone_number = :phone LIMIT 1")
+    suspend fun getUserByPhone(phone: String): UsersEntity?
 
     @Query("SELECT * FROM users ORDER BY user_id DESC")
     fun getAllUsers(): Flow<List<UsersEntity>>

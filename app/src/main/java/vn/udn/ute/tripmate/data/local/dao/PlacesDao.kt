@@ -43,4 +43,33 @@ interface PlacesDao {
 
     @Query("DELETE FROM places WHERE place_id = :placeId")
     suspend fun deletePlace(placeId: Long)
+
+    @Query("SELECT * FROM places WHERE place_id = :placeId LIMIT 1")
+    fun observePlaceById(placeId: Long): Flow<PlacesEntity?>
+
+    @Query("SELECT * FROM places WHERE place_id IN (:placeIds)")
+    suspend fun getPlacesByIds(placeIds: List<Long>): List<PlacesEntity>
+
+
+    @Query("""
+        SELECT * FROM places
+        WHERE category = :category
+        AND (name LIKE '%' || :keyword || '%' OR address LIKE '%' || :keyword || '%')
+        ORDER BY rating_avg DESC, name ASC
+    """)
+    fun searchPlacesByCategory(
+        keyword: String,
+        category: String
+    ): Flow<List<PlacesEntity>>
+
+    @Query("""
+        UPDATE places
+        SET rating_avg = :ratingAvg, review_count = :reviewCount
+        WHERE place_id = :placeId
+    """)
+    suspend fun updatePlaceRatingStats(
+        placeId: Long,
+        ratingAvg: Double,
+        reviewCount: Int
+    )
 }
