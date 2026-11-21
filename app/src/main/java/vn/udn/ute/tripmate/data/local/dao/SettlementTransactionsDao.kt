@@ -50,6 +50,9 @@ interface SettlementTransactionsDao {
         status: String
     ): Flow<List<SettlementTransactionsEntity>>
 
+    @Query("SELECT * FROM settlement_transactions WHERE trip_id = :tripId ORDER BY settlement_id DESC")
+    suspend fun getSettlementsByTripOnce(tripId: Long): List<SettlementTransactionsEntity>
+
     @Query("""
         UPDATE settlement_transactions
         SET status = 'COMPLETED', settled_at = :settledAt

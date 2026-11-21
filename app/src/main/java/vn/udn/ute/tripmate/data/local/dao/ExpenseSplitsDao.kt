@@ -40,6 +40,9 @@ interface ExpenseSplitsDao {
     """)
     suspend fun getTotalSplitAmount(expenseId: Long): Long?
 
+    @Query("SELECT * FROM expense_splits WHERE expense_id = :expenseId ORDER BY split_id ASC")
+    suspend fun getSplitsByExpenseOnce(expenseId: Long): List<ExpenseSplitsEntity>
+
     @Query("DELETE FROM expense_splits WHERE split_id = :splitId")
     suspend fun deleteSplit(splitId: Long)
 

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F7F8"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+        <TextView android:id="@+id/tvAddExpenseHeading"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Thêm khoản chi" android:textSize="23sp"
+            android:textStyle="bold" android:textColor="#0F7A63" />
+        <EditText android:id="@+id/edtExpenseTitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:hint="Tên khoản chi"
+            android:inputType="textCapSentences" />
+        <EditText android:id="@+id/edtExpenseAmount"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:hint="Số tiền (VNĐ)"
+            android:inputType="number" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Người thanh toán"
+            android:textColor="#334155" android:textStyle="bold" />
+        <Spinner android:id="@+id/spinnerExpensePayer"
+            android:layout_width="match_parent" android:layout_height="48dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Danh mục"
+            android:textColor="#334155" android:textStyle="bold" />
+        <Spinner android:id="@+id/spinnerExpenseCategory"
+            android:layout_width="match_parent" android:layout_height="48dp" />
+        <TextView android:id="@+id/tvAddExpenseDate"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:padding="12dp"
+            android:background="#E5F3EF" android:textColor="#0F7A63"
+            android:text="Ngày chi (bấm để đổi)" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Chia đều cho"
+            android:textColor="#334155" android:textStyle="bold" />
+        <LinearLayout android:id="@+id/containerExpenseMembers"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <EditText android:id="@+id/edtExpenseNote"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:hint="Ghi chú (tùy chọn)"
+            android:inputType="textMultiLine" android:minLines="2" />
+        <ImageView android:id="@+id/ivExpenseReceipt"
+            android:layout_width="match_parent" android:layout_height="160dp"
+            android:layout_marginTop="12dp" android:visibility="gone"
+            android:contentDescription="Ảnh hóa đơn" android:scaleType="centerCrop" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btnPickExpenseReceipt"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="Chọn ảnh" />
+            <Button android:id="@+id/btnTakeExpenseReceipt"
+                android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="Chụp hóa đơn" />
+        </LinearLayout>
+        <Button android:id="@+id/btnSaveAddExpense"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:backgroundTint="#0F7A63"
+            android:text="Lưu khoản chi" />
+    </LinearLayout>
+</ScrollView>
