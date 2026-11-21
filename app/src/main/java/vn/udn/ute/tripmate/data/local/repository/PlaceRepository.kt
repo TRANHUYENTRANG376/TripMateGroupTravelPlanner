@@ -13,13 +13,7 @@ import vn.udn.ute.tripmate.data.local.entity.PlaceImagesEntity
 import vn.udn.ute.tripmate.data.local.entity.PlaceReviewsEntity
 import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
 import vn.udn.ute.tripmate.data.local.entity.TripActivitiesEntity
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.round
-import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 data class RouteSummary(
     val totalDistanceKm: Double,
@@ -33,7 +27,7 @@ class PlaceRepository(
     private val favoritePlacesDao: FavoritePlacesDao,
     private val placeReviewsDao: PlaceReviewsDao,
     private val tripActivitiesDao: TripActivitiesDao,
-    private val appDatabase: AppDatabase? = null
+    private val appDatabase: AppDatabase
 ) {
     constructor(appDatabase: AppDatabase) : this(
         placesDao = appDatabase.placesDao(),
@@ -364,113 +358,16 @@ class PlaceRepository(
         require(tripId > 0L)
         require(dayNumber > 0)
         val activities = tripActivitiesDao.getActivitiesByDayOnce(tripId, dayNumber)
-        val placeIds = activities.mapNotNull { it.placeId }.distinct()
-        val placesById =
-            if (placeIds.isEmpty()) {
-                emptyMap()
-            } else {
-                placesDao.getPlacesByIds(placeIds).associateBy { it.placeId }
-            }
-        return calculateRouteSummary(activities, placesById)
-    }
-
-    fun calculateRouteSummary(
-        activities: List<TripActivitiesEntity>,
-        placesById: Map<Long, PlacesEntity> = emptyMap()
-    ): RouteSummary {
-        if (activities.isEmpty()) return RouteSummary(0.0, 0, 0)
-        val ordered =
-            activities.sortedWith(
-                compareBy<TripActivitiesEntity> { it.orderIndex }
-                    .thenBy { it.startTimeMin }
-                    .thenBy { it.activityId }
-            )
-        if (ordered.size == 1) return RouteSummary(0.0, 0, 1)
-
-        var totalDistanceKm = 0.0
-        var totalDurationMin = 0
-        for (i in 1 until ordered.size) {
-            val prev = ordered[i - 1]
-            val curr = ordered[i]
-            val prevPlace = prev.placeId?.let { placesById[it] }
-            val currPlace = curr.placeId?.let { placesById[it] }
-            val legDistanceKm =
-                if (
-                    prevPlace != null &&
-                    currPlace != null &&
-                    isValidCoordinate(prevPlace.latitude, prevPlace.longitude) &&
-                    isValidCoordinate(currPlace.latitude, currPlace.longitude)
-                ) {
-                    haversineDistanceKm(
-                        prevPlace.latitude,
-                        prevPlace.longitude,
-                        currPlace.latitude,
-                        currPlace.longitude
-                    )
-                } else {
-                    curr.distanceFromPrevKm.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
-                }
-            totalDistanceKm += legDistanceKm
-
-            val explicitMin = curr.travelFromPrevMin.takeIf { it > 0 }
-            totalDurationMin += explicitMin ?: estimateUrbanTravelMinutes(legDistanceKm)
+        if (activities.size <= 1) {
+            return RouteSummary(0.0, 0, activities.size)
         }
-
+        val totalDistanceKm = roundOneDecimal(tripActivitiesDao.getTotalDistanceForDay(tripId, dayNumber))
+        val totalDurationMin = tripActivitiesDao.getTotalTravelTimeForDay(tripId, dayNumber)
         return RouteSummary(
-            totalDistanceKm = roundOneDecimal(totalDistanceKm),
+            totalDistanceKm = totalDistanceKm,
             totalDurationMin = totalDurationMin,
-            stopCount = ordered.size
+            stopCount = activities.size
         )
-    }
-
-    fun calculateRouteSummaryFromPlaces(
-        places: List<PlacesEntity>,
-        travelMinutesBetweenStops: List<Int> = emptyList()
-    ): RouteSummary {
-        if (places.isEmpty()) return RouteSummary(0.0, 0, 0)
-        if (places.size == 1) return RouteSummary(0.0, 0, 1)
-
-        var totalDistanceKm = 0.0
-        var totalDurationMin = 0
-        for (i in 1 until places.size) {
-            val prev = places[i - 1]
-            val curr = places[i]
-            val legDistanceKm =
-                if (
-                    isValidCoordinate(prev.latitude, prev.longitude) &&
-                    isValidCoordinate(curr.latitude, curr.longitude)
-                ) {
-                    haversineDistanceKm(prev.latitude, prev.longitude, curr.latitude, curr.longitude)
-                } else {
-                    0.0
-                }
-            totalDistanceKm += legDistanceKm
-
-            val explicitMin = travelMinutesBetweenStops.getOrNull(i - 1)?.takeIf { it > 0 }
-            totalDurationMin += explicitMin ?: estimateUrbanTravelMinutes(legDistanceKm)
-        }
-
-        return RouteSummary(
-            totalDistanceKm = roundOneDecimal(totalDistanceKm),
-            totalDurationMin = totalDurationMin,
-            stopCount = places.size
-        )
-    }
-
-    fun haversineDistanceKm(
-        lat1: Double,
-        lon1: Double,
-        lat2: Double,
-        lon2: Double
-    ): Double {
-        if (!isValidCoordinate(lat1, lon1) || !isValidCoordinate(lat2, lon2)) return 0.0
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val rLat1 = Math.toRadians(lat1)
-        val rLat2 = Math.toRadians(lat2)
-        val a = sin(dLat / 2.0).pow(2.0) + cos(rLat1) * cos(rLat2) * sin(dLon / 2.0).pow(2.0)
-        val c = 2.0 * atan2(sqrt(a), sqrt((1.0 - a).coerceAtLeast(0.0)))
-        return EARTH_RADIUS_KM * c
     }
 
     private suspend fun normalizeDayOrder(
@@ -508,29 +405,7 @@ class PlaceRepository(
         placesDao.updatePlaceRatingStats(placeId, ratingAvg, reviewCount)
     }
 
-    private suspend fun <T> runInTransaction(block: suspend () -> T): T {
-        val db = appDatabase
-        return if (db != null) {
-            db.withTransaction { block() }
-        } else {
-            block()
-        }
-    }
-
-    private fun isValidCoordinate(
-        lat: Double,
-        lng: Double
-    ): Boolean =
-        lat.isFinite() &&
-                lng.isFinite() &&
-                lat in -90.0..90.0 &&
-                lng in -180.0..180.0 &&
-                !(lat == 0.0 && lng == 0.0)
-
-    private fun estimateUrbanTravelMinutes(distanceKm: Double): Int {
-        if (!distanceKm.isFinite() || distanceKm <= 0.0) return 0
-        return ((distanceKm / URBAN_SPEED_KMH) * 60.0).roundToInt().coerceAtLeast(1)
-    }
+    private suspend fun <T> runInTransaction(block: suspend () -> T): T = appDatabase.withTransaction { block() }
 
     private fun roundOneDecimal(value: Double): Double = round(value * 10.0) / 10.0
 
@@ -543,7 +418,5 @@ class PlaceRepository(
         private const val MIN_RATING = 1
         private const val MAX_RATING = 5
         private const val MINUTES_PER_DAY = 24 * 60
-        private const val EARTH_RADIUS_KM = 6371.0
-        private const val URBAN_SPEED_KMH = 30.0
     }
 }

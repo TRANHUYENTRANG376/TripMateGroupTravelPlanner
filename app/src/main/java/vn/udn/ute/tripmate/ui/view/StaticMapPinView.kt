@@ -214,7 +214,7 @@ constructor(
         val centerY = (top + bottom) / 2.0
         for (item in items) {
             val dx = (item.pin.lng - minLng) * cosLat - rangeX / 2.0
-            val dy = (maxLat - item.pin.lat) - rangeY / 2.0 // vĩ độ lớn hơn nằm phía trên
+            val dy = (maxLat - item.pin.lat) - rangeY / 2.0
             item.rawX = (centerX + dx * scale).toFloat()
             item.rawY = (centerY + dy * scale).toFloat()
         }
@@ -265,7 +265,6 @@ constructor(
             canvas.drawPath(routePath, routePaint)
         }
 
-        // Pin thường trước, pin đang chọn vẽ sau cùng để nổi lên trên.
         for (i in items.indices) {
             if (i != selectedIndex) drawPin(canvas, items[i], false)
         }
