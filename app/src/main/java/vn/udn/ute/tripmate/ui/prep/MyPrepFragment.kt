@@ -1,13 +1,14 @@
 package vn.udn.ute.tripmate.ui.prep
 
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.os.bundleOf
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
@@ -15,11 +16,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.android.material.chip.Chip
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
+import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.data.repository.PrepRepository
 import vn.udn.ute.tripmate.databinding.FragmentMyPrepBinding
 import vn.udn.ute.tripmate.ui.adapter.applyBrandTint
@@ -36,10 +36,7 @@ class MyPrepFragment : Fragment() {
     private var tripId: Long = DEFAULT_TRIP_ID
     private var userId: Long = DEFAULT_USER_ID
     private var isUpdatingFromState = false
-    private var lastRenderedHygiene: Int? = null
-    private var lastRenderedOutfit: Int? = null
-    private var lastRenderedBreakfast: Int? = null
-    private var lastRenderedBuffer: Int? = null
+    private var toastHideJob: Job? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -70,45 +67,65 @@ class MyPrepFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        lastRenderedHygiene = null
-        lastRenderedOutfit = null
-        lastRenderedBreakfast = null
-        lastRenderedBuffer = null
+        toastHideJob?.cancel()
+        toastHideJob = null
         _binding = null
     }
 
     private fun setupViews() {
+        binding.swBufferEnabled.applyBrandTint()
         binding.swAutoAlarm.applyBrandTint()
-        applyChipTint(binding.chipSpeedFast)
-        applyChipTint(binding.chipSpeedNormal)
-        applyChipTint(binding.chipSpeedSlow)
 
-        binding.cgSpeedMode.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (isUpdatingFromState) return@setOnCheckedStateChangeListener
-            val selectedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
-            val mode =
-                when (selectedId) {
-                    R.id.chipSpeedFast -> PrepViewModel.SPEED_FAST
-                    R.id.chipSpeedNormal -> PrepViewModel.SPEED_NORMAL
-                    R.id.chipSpeedSlow -> PrepViewModel.SPEED_SLOW
-                    else -> return@setOnCheckedStateChangeListener
-                }
-            resetRenderedMinutes()
-            clearInputErrors()
-            viewModel.selectSpeedPreset(mode)
+        binding.btnBack.setOnClickListener {
+            parentFragmentManager.popBackStack()
         }
 
-        bindMinuteInput(binding.tilHygieneMin, binding.edtHygieneMin) { minutes ->
-            viewModel.updateMinutes(hygieneMin = minutes)
+        binding.btnOpenAlarms.setOnClickListener {
+            openTripAlarms()
         }
-        bindMinuteInput(binding.tilOutfitMin, binding.edtOutfitMin) { minutes ->
-            viewModel.updateMinutes(outfitMin = minutes)
+
+        binding.btnSpeedFast.setOnClickListener {
+            viewModel.selectSpeedPreset(PrepViewModel.SPEED_FAST)
         }
-        bindMinuteInput(binding.tilBreakfastMin, binding.edtBreakfastMin) { minutes ->
-            viewModel.updateMinutes(breakfastMin = minutes)
+        binding.btnSpeedNormal.setOnClickListener {
+            viewModel.selectSpeedPreset(PrepViewModel.SPEED_NORMAL)
         }
-        bindMinuteInput(binding.tilBufferMin, binding.edtBufferMin) { minutes ->
-            viewModel.updateMinutes(bufferMin = minutes)
+        binding.btnSpeedSlow.setOnClickListener {
+            viewModel.selectSpeedPreset(PrepViewModel.SPEED_SLOW)
+        }
+
+        binding.btnHygieneMinus.setOnClickListener {
+            val next = (viewModel.uiState.value.hygieneMin - STEP_MINUTES).coerceAtLeast(0)
+            viewModel.updateMinutes(hygieneMin = next)
+        }
+        binding.btnHygienePlus.setOnClickListener {
+            val next = (viewModel.uiState.value.hygieneMin + STEP_MINUTES).coerceAtMost(MAX_MINUTES)
+            viewModel.updateMinutes(hygieneMin = next)
+        }
+
+        binding.btnOutfitMinus.setOnClickListener {
+            val next = (viewModel.uiState.value.outfitMin - STEP_MINUTES).coerceAtLeast(0)
+            viewModel.updateMinutes(outfitMin = next)
+        }
+        binding.btnOutfitPlus.setOnClickListener {
+            val next = (viewModel.uiState.value.outfitMin + STEP_MINUTES).coerceAtMost(MAX_MINUTES)
+            viewModel.updateMinutes(outfitMin = next)
+        }
+
+        binding.btnBreakfastMinus.setOnClickListener {
+            val next = (viewModel.uiState.value.breakfastMin - STEP_MINUTES).coerceAtLeast(0)
+            viewModel.updateMinutes(breakfastMin = next)
+        }
+        binding.btnBreakfastPlus.setOnClickListener {
+            val next = (viewModel.uiState.value.breakfastMin + STEP_MINUTES).coerceAtMost(MAX_MINUTES)
+            viewModel.updateMinutes(breakfastMin = next)
+        }
+
+        binding.swBufferEnabled.setOnCheckedChangeListener { _, isChecked ->
+            if (!isUpdatingFromState) {
+                val targetBuffer = if (isChecked) PrepViewModel.DEFAULT_BUFFER_MIN else 0
+                viewModel.updateMinutes(bufferMin = targetBuffer)
+            }
         }
 
         binding.swAutoAlarm.setOnCheckedChangeListener { _, isChecked ->
@@ -118,13 +135,7 @@ class MyPrepFragment : Fragment() {
         }
 
         binding.btnApplyAllDays.setOnClickListener {
-            if (validateAllInputs()) {
-                viewModel.saveAndApplyToTrip(tripId, userId)
-            }
-        }
-
-        binding.btnOpenAlarms.setOnClickListener {
-            openTripAlarms()
+            viewModel.saveAndApplyToTrip(tripId, userId)
         }
     }
 
@@ -141,28 +152,24 @@ class MyPrepFragment : Fragment() {
     private fun renderState(state: PrepUiState) {
         isUpdatingFromState = true
         try {
-            val targetChipId =
-                when (state.speedMode) {
-                    PrepViewModel.SPEED_FAST -> R.id.chipSpeedFast
-                    PrepViewModel.SPEED_SLOW -> R.id.chipSpeedSlow
-                    else -> R.id.chipSpeedNormal
-                }
-            if (binding.cgSpeedMode.checkedChipId != targetChipId) {
-                binding.cgSpeedMode.check(targetChipId)
+            renderSpeedSegment(state.speedMode)
+
+            binding.tvHygieneValue.text = "${state.hygieneMin}p"
+            binding.btnHygieneMinus.isEnabled = state.hygieneMin > 0
+            binding.btnHygieneMinus.alpha = if (state.hygieneMin > 0) 1f else 0.4f
+
+            binding.tvOutfitValue.text = "${state.outfitMin}p"
+            binding.btnOutfitMinus.isEnabled = state.outfitMin > 0
+            binding.btnOutfitMinus.alpha = if (state.outfitMin > 0) 1f else 0.4f
+
+            binding.tvBreakfastValue.text = "${state.breakfastMin}p"
+            binding.btnBreakfastMinus.isEnabled = state.breakfastMin > 0
+            binding.btnBreakfastMinus.alpha = if (state.breakfastMin > 0) 1f else 0.4f
+
+            val bufferEnabled = state.bufferMin > 0
+            if (binding.swBufferEnabled.isChecked != bufferEnabled) {
+                binding.swBufferEnabled.isChecked = bufferEnabled
             }
-
-            syncMinuteField(binding.tilHygieneMin, binding.edtHygieneMin, state.hygieneMin, lastRenderedHygiene)
-            lastRenderedHygiene = state.hygieneMin
-
-            syncMinuteField(binding.tilOutfitMin, binding.edtOutfitMin, state.outfitMin, lastRenderedOutfit)
-            lastRenderedOutfit = state.outfitMin
-
-            syncMinuteField(binding.tilBreakfastMin, binding.edtBreakfastMin, state.breakfastMin, lastRenderedBreakfast)
-            lastRenderedBreakfast = state.breakfastMin
-
-            syncMinuteField(binding.tilBufferMin, binding.edtBufferMin, state.bufferMin, lastRenderedBuffer)
-            lastRenderedBuffer = state.bufferMin
-
             if (binding.swAutoAlarm.isChecked != state.autoAlarmEnabled) {
                 binding.swAutoAlarm.isChecked = state.autoAlarmEnabled
             }
@@ -171,12 +178,21 @@ class MyPrepFragment : Fragment() {
         }
 
         val prepTotal = state.hygieneMin + state.outfitMin + state.breakfastMin
-        binding.tvWakeUpTime.text = PrepRepository.formatTime(state.previewWakeUpMin)
-        binding.tvPrevDayBadge.visibility = if (state.isPreviewWakePrevDay) View.VISIBLE else View.GONE
-        binding.tvDepartTime.text =
-            "Xuất phát ${PrepRepository.formatTime(state.previewDepartMin)} · Chuẩn bị ${prepTotal}p · Đệm ${state.bufferMin}p"
+        val wakeStr = PrepRepository.formatTime(state.previewWakeUpMin)
+        val departStr = PrepRepository.formatTime(state.previewDepartMin)
+
+        binding.tvWakeUpTime.text =
+            if (state.isPreviewWakePrevDay) {
+                "Dậy $wakeStr (hôm trước)"
+            } else {
+                "Dậy $wakeStr"
+            }
+        binding.tvPrepSummary.text =
+            "Chuẩn bị ${prepTotal}p  ·  Đệm ${state.bufferMin}p  ·  Di chuyển ${PrepViewModel.REFERENCE_TRAVEL_MIN}p"
+        binding.tvDepartTime.text = "Xuất phát $departStr"
 
         binding.btnApplyAllDays.isEnabled = !state.isSaving
+        binding.btnApplyAllDays.alpha = if (state.isSaving) 0.7f else 1f
         binding.btnApplyAllDays.text =
             if (state.isSaving) {
                 "Đang lưu..."
@@ -185,7 +201,7 @@ class MyPrepFragment : Fragment() {
             }
 
         state.toastMessage?.let { message ->
-            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+            showSuccessBanner(message)
             viewModel.consumeToast()
         }
 
@@ -195,83 +211,32 @@ class MyPrepFragment : Fragment() {
         }
     }
 
-    private fun bindMinuteInput(
-        layout: TextInputLayout,
-        editText: TextInputEditText,
-        onValidMinutes: (Int) -> Unit
+    private fun renderSpeedSegment(speedMode: String) {
+        styleSegmentButton(binding.btnSpeedFast, speedMode == PrepViewModel.SPEED_FAST)
+        styleSegmentButton(binding.btnSpeedNormal, speedMode == PrepViewModel.SPEED_NORMAL)
+        styleSegmentButton(binding.btnSpeedSlow, speedMode == PrepViewModel.SPEED_SLOW)
+    }
+
+    private fun styleSegmentButton(
+        button: MaterialButton,
+        selected: Boolean
     ) {
-        editText.doAfterTextChanged { editable ->
-            if (isUpdatingFromState) return@doAfterTextChanged
-            val raw = editable?.toString()?.trim().orEmpty()
-            if (raw.isEmpty()) {
-                layout.error = "Vui lòng nhập số phút"
-                return@doAfterTextChanged
+        button.backgroundTintList =
+            ColorStateList.valueOf(if (selected) Color.WHITE else Color.TRANSPARENT)
+        button.setTextColor(if (selected) COLOR_TEXT_PRIMARY else COLOR_TEXT_SECONDARY)
+        button.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+        button.elevation = if (selected) 2f * resources.displayMetrics.density else 0f
+    }
+
+    private fun showSuccessBanner(message: String) {
+        binding.tvToastMessage.text = message
+        binding.cardToastSuccess.visibility = View.VISIBLE
+        toastHideJob?.cancel()
+        toastHideJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(TOAST_BANNER_DURATION_MS)
+                _binding?.cardToastSuccess?.visibility = View.GONE
             }
-            val parsed = raw.toIntOrNull()
-            if (parsed == null || parsed < 0 || parsed > MAX_MINUTES) {
-                layout.error = "Nhập số từ 0 đến $MAX_MINUTES"
-                return@doAfterTextChanged
-            }
-            layout.error = null
-            onValidMinutes(parsed)
-        }
-    }
-
-    private fun syncMinuteField(
-        layout: TextInputLayout,
-        editText: TextInputEditText,
-        value: Int,
-        lastValue: Int?
-    ) {
-        if (lastValue == value) return
-        val textValue = value.toString()
-        if (editText.text?.toString() != textValue) {
-            editText.setText(textValue)
-            editText.setSelection(textValue.length)
-        }
-        layout.error = null
-    }
-
-    private fun validateAllInputs(): Boolean {
-        val hygiene = validateField(binding.tilHygieneMin, binding.edtHygieneMin)
-        val outfit = validateField(binding.tilOutfitMin, binding.edtOutfitMin)
-        val breakfast = validateField(binding.tilBreakfastMin, binding.edtBreakfastMin)
-        val buffer = validateField(binding.tilBufferMin, binding.edtBufferMin)
-        return hygiene && outfit && breakfast && buffer
-    }
-
-    private fun validateField(
-        layout: TextInputLayout,
-        editText: TextInputEditText
-    ): Boolean {
-        val parsed = editText.text?.toString()?.trim()?.toIntOrNull()
-        val isValid = parsed != null && parsed in 0..MAX_MINUTES
-        layout.error = if (isValid) null else "Nhập số từ 0 đến $MAX_MINUTES"
-        return isValid
-    }
-
-    private fun clearInputErrors() {
-        binding.tilHygieneMin.error = null
-        binding.tilOutfitMin.error = null
-        binding.tilBreakfastMin.error = null
-        binding.tilBufferMin.error = null
-    }
-
-    private fun resetRenderedMinutes() {
-        lastRenderedHygiene = null
-        lastRenderedOutfit = null
-        lastRenderedBreakfast = null
-        lastRenderedBuffer = null
-    }
-
-    private fun applyChipTint(chip: Chip) {
-        val checked = intArrayOf(android.R.attr.state_checked)
-        val unchecked = intArrayOf()
-        chip.chipBackgroundColor =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFFEAF5F2.toInt(), 0xFFFFFFFF.toInt())
-            )
     }
 
     private fun openTripAlarms() {
@@ -295,7 +260,11 @@ class MyPrepFragment : Fragment() {
         private const val ARG_USER_ID = "arg_user_id"
         private const val DEFAULT_TRIP_ID = 1L
         private const val DEFAULT_USER_ID = 1L
+        private const val STEP_MINUTES = 5
         private const val MAX_MINUTES = 600
+        private const val TOAST_BANNER_DURATION_MS = 2500L
+        private const val COLOR_TEXT_PRIMARY = 0xFF0F172A.toInt()
+        private const val COLOR_TEXT_SECONDARY = 0xFF6B7280.toInt()
 
         fun newInstance(
             tripId: Long,

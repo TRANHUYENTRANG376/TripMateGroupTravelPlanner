@@ -55,6 +55,7 @@ class TripAlarmsFragment : Fragment() {
 
         setupViews()
         observeData()
+        viewModel.loadPrepConfig(tripId, userId)
         viewModel.observeAlarms(tripId, userId)
     }
 
@@ -87,6 +88,15 @@ class TripAlarmsFragment : Fragment() {
             parentFragmentManager.popBackStack()
         }
 
+        binding.tvHeaderCustomize.setOnClickListener {
+            val firstAlarm = viewModel.alarms.value.firstOrNull()
+            if (firstAlarm != null) {
+                showTimePicker(firstAlarm)
+            } else {
+                Toast.makeText(requireContext(), "Chưa có báo thức để tùy chỉnh", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         binding.btnGrantExactAlarm.setOnClickListener {
             openExactAlarmSettingsSafely()
         }
@@ -107,6 +117,9 @@ class TripAlarmsFragment : Fragment() {
                 }
                 launch {
                     viewModel.uiState.collect { state ->
+                        val prepTotal = state.hygieneMin + state.outfitMin + state.breakfastMin
+                        binding.tvAlarmsSubtitle.text =
+                            "Đồng bộ với cấu hình chuẩn bị ${prepTotal}p + đệm ${state.bufferMin}p"
                         state.toastMessage?.let { message ->
                             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
                             viewModel.consumeToast()

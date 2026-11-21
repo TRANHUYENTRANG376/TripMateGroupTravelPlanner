@@ -16,7 +16,6 @@ class TripAlarmsSyncTest {
 
     @Test
     fun tc15_applyNewConfig_keepsManualDay3() {
-        // Giờ cũ (khác giờ mới) – Ngày 3 do người dùng chỉnh tay 06:00 / 08:00; Ngày 4 đang tắt.
         val manualDay3 = DayAlarm(dayIndex = 3, wakeUpMin = hm(6, 0), departMin = hm(8, 0), isManual = true)
         val existing =
             listOf(

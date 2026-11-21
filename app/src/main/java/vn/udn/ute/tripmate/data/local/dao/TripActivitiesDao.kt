@@ -60,7 +60,24 @@ interface TripActivitiesDao {
 
     @Query("DELETE FROM trip_activities WHERE trip_id = :tripId")
     suspend fun deleteActivitiesByTrip(tripId: Long)
+
+    @Query("""
+        SELECT * FROM trip_activities a
+        WHERE a.trip_id = :tripId
+        AND a.order_index = (
+            SELECT MIN(b.order_index) FROM trip_activities b
+            WHERE b.trip_id = a.trip_id AND b.day_index = a.day_index
+        )
+        ORDER BY a.day_index ASC, a.start_time_min ASC
+    """)
     suspend fun getFirstActivitiesByTrip(tripId: Long): List<TripActivitiesEntity>
+
+    @Query("""
+        SELECT * FROM trip_activities
+        WHERE trip_id = :tripId AND day_index = :dayIndex
+        ORDER BY order_index ASC, start_time_min ASC
+        LIMIT 1
+    """)
     suspend fun getFirstActivityOfDay(
         tripId: Long,
         dayIndex: Int
