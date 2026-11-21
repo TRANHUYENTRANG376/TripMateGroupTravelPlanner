@@ -2,25 +2,31 @@ package vn.udn.ute.tripmate
 
 import android.app.Application
 import vn.udn.ute.tripmate.data.local.DatabaseProvider
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.data.repository.TripRepository
+import vn.udn.ute.tripmate.data.session.SessionManager
+import vn.udn.ute.tripmate.viewmodel.AppViewModelFactory
 
 class TripMateApplication : Application() {
 
-    private val applicationScope = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO
-    )
+    lateinit var appViewModelFactory: AppViewModelFactory
+        private set
 
     override fun onCreate() {
         super.onCreate()
 
-        applicationScope.launch {
-            DatabaseProvider
-                .getDatabase(this@TripMateApplication)
-                .openHelper
-                .writableDatabase
-        }
+        val database = DatabaseProvider.getDatabase(this)
+
+        val tripRepository = TripRepository(
+            database.tripsDao()
+        )
+
+        val sessionManager = SessionManager(this)
+
+        val userId = sessionManager.layUserId()
+
+        appViewModelFactory = AppViewModelFactory(
+            tripRepository = tripRepository,
+            userId = userId
+        )
     }
 }

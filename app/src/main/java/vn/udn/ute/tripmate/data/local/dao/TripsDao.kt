@@ -42,4 +42,41 @@ interface TripsDao {
 
     @Query("DELETE FROM trips WHERE trip_id = :tripId")
     suspend fun deleteTripById(tripId: Long)
+
+
+    @Query("""
+        SELECT DISTINCT t.* FROM trips t
+        WHERE (
+            t.created_by_id = :userId
+            OR EXISTS (
+                SELECT 1 FROM trip_members tm
+                WHERE tm.trip_id = t.trip_id
+                AND tm.user_id = :userId
+                AND tm.is_active = 1
+                AND tm.join_status = 'APPROVED'
+            )
+        )
+        AND (
+            t.title LIKE '%' || :keyword || '%'
+            OR t.destination LIKE '%' || :keyword || '%'
+            OR t.trip_code LIKE '%' || :keyword || '%'
+        )
+        ORDER BY t.created_at DESC
+    """)
+    fun searchTrips(
+        userId: Long,
+        keyword: String
+    ): Flow<List<TripsEntity>>
+    @Query("SELECT EXISTS(SELECT 1 FROM trips WHERE trip_code = :tripCode)")
+    suspend fun existsByTripCode(tripCode: String): Boolean
+    @Query("""
+    UPDATE trips
+    SET status = 'CANCELLED',
+        updated_at = :updatedAt
+    WHERE trip_id = :tripId
+""")
+    suspend fun softDeleteTrip(
+        tripId: Long,
+        updatedAt: Long
+    )
 }
