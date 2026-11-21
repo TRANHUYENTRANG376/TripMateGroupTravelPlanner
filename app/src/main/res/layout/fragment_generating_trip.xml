@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F7FA"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <ProgressBar
+        android:id="@+id/progressGenerating"
+        style="?android:attr/progressBarStyleLarge"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:indeterminate="true"
+        android:indeterminateTint="#0F7A63" />
+
+    <TextView
+        android:id="@+id/tvGeneratingTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:gravity="center"
+        android:text="TripMate đang tạo lịch trình..."
+        android:textColor="#202B3C"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvGeneratingDescription"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="Đang lựa chọn địa điểm phù hợp với sở thích của bạn."
+        android:textColor="#667085"
+        android:textSize="15sp" />
+
+    <ProgressBar
+        android:id="@+id/progressGeneratingPercent"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="32dp"
+        android:max="100"
+        android:progress="0"
+        android:progressTint="#0F7A63" />
+
+    <TextView
+        android:id="@+id/tvGeneratingPercent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="0%"
+        android:textColor="#0F7A63"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btnViewItinerary"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="28dp"
+        android:enabled="false"
+        android:text="Xem lịch trình"
+        android:textAllCaps="false" />
+
+</LinearLayout>
