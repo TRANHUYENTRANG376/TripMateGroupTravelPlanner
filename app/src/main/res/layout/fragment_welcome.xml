@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F2F2F7"
+    android:padding="28dp">
+
+    <TextView
+        android:id="@+id/tvWelcomeIcon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="✈"
+        android:textColor="#0F7A63"
+        android:textSize="76sp"
+        app:layout_constraintBottom_toTopOf="@id/tvWelcomeTitle"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed" />
+
+    <TextView
+        android:id="@+id/tvWelcomeTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:text="TripMate"
+        android:textColor="#0F7A63"
+        android:textSize="38sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toTopOf="@id/tvWelcomeDescription"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvWelcomeIcon" />
+
+    <TextView
+        android:id="@+id/tvWelcomeDescription"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="5dp"
+        android:text="Lên kế hoạch chuyến đi cùng bạn bè&#10;Quản lý lịch trình và chi tiêu dễ dàng"
+        android:textColor="#64748B"
+        android:textSize="16sp"
+        app:layout_constraintBottom_toTopOf="@id/btnWelcomeStart"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvWelcomeTitle" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnWelcomeStart"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginBottom="14dp"
+        android:text="Bắt đầu khám phá"
+        android:textAllCaps="false"
+        android:textSize="16sp"
+        app:backgroundTint="#0F7A63"
+        app:cornerRadius="16dp"
+        app:layout_constraintBottom_toTopOf="@id/btnWelcomeLogin"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnWelcomeLogin"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginBottom="32dp"
+        android:text="Tôi đã có tài khoản"
+        android:textAllCaps="false"
+        android:textColor="#0F7A63"
+        android:textSize="16sp"
+        app:cornerRadius="16dp"
+        app:strokeColor="#0F7A63"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
