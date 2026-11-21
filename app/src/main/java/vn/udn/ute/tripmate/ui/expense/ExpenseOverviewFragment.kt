@@ -4,15 +4,23 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.databinding.FragmentExpenseOverviewBinding
 import vn.udn.ute.tripmate.utils.toCurrencyVn
 
-/** Tổng quan của nguồn dữ liệu bản nháp; không giả định số tiền đã chi là 4.200.000đ. */
+/** Use newInstance(realTripId) from the group's trip navigation. */
 class ExpenseOverviewFragment : Fragment() {
+    companion object {
+        fun newInstance(tripId: Long) = ExpenseOverviewFragment().apply { arguments = FinanceTripArgs.of(tripId) }
+    }
+
     private var _binding: FragmentExpenseOverviewBinding? = null
     private val binding get() = _binding!!
+    private val tripId get() = FinanceTripArgs.get(this)
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentExpenseOverviewBinding.inflate(inflater, container, false)
@@ -21,61 +29,59 @@ class ExpenseOverviewFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        childFragmentManager.setFragmentResultListener(
-            AddExpenseFragment.RESULT_KEY, viewLifecycleOwner
-        ) { _, _ -> refreshBudget() }
-        childFragmentManager.setFragmentResultListener(
-            ExpenseListFragment.CHANGED_RESULT, viewLifecycleOwner
-        ) { _, _ -> refreshBudget() }
+        childFragmentManager.setFragmentResultListener(AddExpenseFragment.RESULT_KEY, viewLifecycleOwner) { _, _ -> refreshBudget() }
+        childFragmentManager.setFragmentResultListener(ExpenseListFragment.CHANGED_RESULT, viewLifecycleOwner) { _, _ -> refreshBudget() }
 
+        val id = tripId
+        if (id == null) {
+            binding.tvTotalExpense.text = "Chưa chọn chuyến đi"
+            binding.tvTotalBudget.text = "Cần truyền tripId từ màn hình chuyến đi"
+            binding.tvRemainingBudget.text = ""
+            listOf(binding.btnAddExpense, binding.btnExpenseList, binding.btnExpenseStats,
+                binding.btnDebtSplit, binding.btnExportReport).forEach { it.isEnabled = false }
+            return
+        }
         binding.btnAddExpense.setOnClickListener {
-            if (childFragmentManager.findFragmentByTag("add_expense") == null) {
-                AddExpenseFragment.newInstance().show(childFragmentManager, "add_expense")
-            }
+            AddExpenseFragment.newInstance(id).show(childFragmentManager, "add_expense")
         }
         binding.btnExpenseList.setOnClickListener {
-            if (childFragmentManager.findFragmentByTag("expense_list") == null) {
-                ExpenseListFragment().show(childFragmentManager, "expense_list")
-            }
+            ExpenseListFragment.newInstance(id).show(childFragmentManager, "expense_list")
         }
         binding.btnExpenseStats.setOnClickListener {
-            if (childFragmentManager.findFragmentByTag("expense_stats") == null) {
-                ExpenseStatsFragment().show(childFragmentManager, "expense_stats")
-            }
+            ExpenseStatsFragment.newInstance(id).show(childFragmentManager, "expense_stats")
         }
         binding.btnDebtSplit.setOnClickListener {
-            if (childFragmentManager.findFragmentByTag("debt_split") == null) {
-                DebtSplitFragment().show(childFragmentManager, "debt_split")
-            }
+            DebtSplitFragment.newInstance(id).show(childFragmentManager, "debt_split")
         }
         binding.btnExportReport.setOnClickListener {
-            if (childFragmentManager.findFragmentByTag("export_report") == null) {
-                ExportReportFragment().show(childFragmentManager, "export_report")
-            }
+            ExportReportFragment.newInstance(id).show(childFragmentManager, "export_report")
         }
         refreshBudget()
     }
 
     override fun onResume() {
         super.onResume()
-        if (_binding != null) refreshBudget()
+        if (_binding != null && tripId != null) refreshBudget()
     }
 
     private fun refreshBudget() {
-        val spent = ExpenseDraftStore.all(requireContext()).sumOf { it.amount }
-        // Chưa có ngân sách của chuyến đi từ Room: 5 triệu chỉ là giá trị DEMO.
-        val budget = 5_000_000L
-        val summary = ExpenseBudgetCalculator.calculate(budget, spent)
-        binding.tvTotalExpense.text = summary.totalSpent.toCurrencyVn()
-        binding.tvTotalBudget.text = getString(
-            R.string.expense_budget_label, summary.totalBudget.toCurrencyVn()
-        )
-        binding.tvRemainingBudget.text = if (summary.isOverBudget) {
-            getString(R.string.expense_over_budget, (-summary.remaining).toCurrencyVn())
-        } else {
-            getString(R.string.expense_remaining_budget, summary.remaining.toCurrencyVn())
+        val id = tripId ?: return
+        val owner = viewLifecycleOwner
+        owner.lifecycleScope.launch {
+            runCatching {
+                val snapshot = ExpenseRoomRepository(requireContext()).snapshot(id)
+                val spent = snapshot.expenses.sumOf { it.amount }
+                ExpenseBudgetCalculator.calculate(snapshot.trip.totalBudget, spent)
+            }.onSuccess { summary ->
+                if (_binding == null) return@onSuccess
+                binding.tvTotalExpense.text = summary.totalSpent.toCurrencyVn()
+                binding.tvTotalBudget.text = getString(R.string.expense_budget_label, summary.totalBudget.toCurrencyVn())
+                binding.tvRemainingBudget.text = if (summary.isOverBudget) {
+                    getString(R.string.expense_over_budget, (-summary.remaining).toCurrencyVn())
+                } else getString(R.string.expense_remaining_budget, summary.remaining.toCurrencyVn())
+                binding.progressBudget.progress = summary.usedPercent
+            }.onFailure { if (isAdded) Toast.makeText(requireContext(), "Lỗi Room: ${it.message}", Toast.LENGTH_LONG).show() }
         }
-        binding.progressBudget.progress = summary.usedPercent
     }
 
     override fun onDestroyView() {

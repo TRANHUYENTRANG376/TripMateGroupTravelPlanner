@@ -17,7 +17,10 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.data.local.entity.CategoriesEntity
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -25,22 +28,21 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-/** H-02: giao diện có thể chạy DEMO, chưa nối DAO Room. */
+/** H-02: Room save/update + per-expense split amounts, linked to a real trip_id. */
 class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
     companion object {
         const val BUNDLE_EXPENSE_ID = "BUNDLE_EXPENSE_ID"
         const val RESULT_KEY = "expense_saved"
-
-        fun newInstance(expenseId: Long? = null): AddExpenseFragment = AddExpenseFragment().apply {
-            arguments = Bundle().apply {
+        fun newInstance(tripId: Long, expenseId: Long? = null): AddExpenseFragment = AddExpenseFragment().apply {
+            arguments = FinanceTripArgs.of(tripId).apply {
                 if (expenseId != null) putLong(BUNDLE_EXPENSE_ID, expenseId)
             }
         }
     }
 
-    private val members by lazy {
-        ExpenseDraftStore.eligibleForNewExpense(ExpenseDraftStore.demoMembers())
-    }
+    private var members = listOf<ExpenseMemberChoice>()
+    private var categories = listOf<CategoriesEntity>()
+    private var existing: ExpenseDraft? = null
     private var selectedReceiptPath: String? = null
     private var pendingCameraFile: File? = null
     private var selectedDate: Long = System.currentTimeMillis()
@@ -51,26 +53,22 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
             try {
                 val ext = if (requireContext().contentResolver.getType(uri) == "image/png") "png" else "jpg"
                 val dest = receiptDestination(ext)
-                requireContext().contentResolver.openInputStream(uri).use { stream ->
-                    requireNotNull(stream) { "Không mở được ảnh hóa đơn" }
-                    dest.outputStream().use { stream.copyTo(it) }
+                requireContext().contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "Không mở được ảnh" }
+                    dest.outputStream().use { input.copyTo(it) }
                 }
                 selectedReceiptPath = dest.absolutePath
-                view?.let { showReceipt(it) }
-            } catch (error: Exception) {
-                showError("Không thể lưu ảnh: ${error.message}")
-            }
+                view?.let(::showReceipt)
+            } catch (e: Exception) { showError("Không lưu được ảnh: ${e.message}") }
         }
     }
 
-    private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+    private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val temp = pendingCameraFile
-        if (success && temp != null && temp.exists() && temp.length() > 0L) {
+        if (ok && temp != null && temp.exists() && temp.length() > 0) {
             selectedReceiptPath = temp.absolutePath
-            view?.let { showReceipt(it) }
-        } else {
-            temp?.delete()
-        }
+            view?.let(::showReceipt)
+        } else temp?.delete()
         pendingCameraFile = null
     }
 
@@ -78,118 +76,135 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
         super.onCreate(savedInstanceState)
         pendingCameraFile = savedInstanceState?.getString("pending_camera_path")?.let(::File)
         selectedReceiptPath = savedInstanceState?.getString("selected_receipt_path")
+        savedInstanceState?.getLong("selected_date")?.let { selectedDate = it }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("pending_camera_path", pendingCameraFile?.absolutePath)
         outState.putString("selected_receipt_path", selectedReceiptPath)
+        outState.putLong("selected_date", selectedDate)
         super.onSaveInstanceState(outState)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val noteInput = view.findViewById<EditText>(R.id.edtExpenseNote)
-        val titleInput = view.findViewById<EditText>(R.id.edtExpenseTitle)
-        val amountInput = view.findViewById<EditText>(R.id.edtExpenseAmount)
-        val payerSpinner = view.findViewById<Spinner>(R.id.spinnerExpensePayer)
-        val categorySpinner = view.findViewById<Spinner>(R.id.spinnerExpenseCategory)
+        val tripId = FinanceTripArgs.get(this)
+        val title = view.findViewById<EditText>(R.id.edtExpenseTitle)
+        val amount = view.findViewById<EditText>(R.id.edtExpenseAmount)
+        val note = view.findViewById<EditText>(R.id.edtExpenseNote)
+        val payer = view.findViewById<Spinner>(R.id.spinnerExpensePayer)
+        val category = view.findViewById<Spinner>(R.id.spinnerExpenseCategory)
         val memberContainer = view.findViewById<LinearLayout>(R.id.containerExpenseMembers)
         val dateLabel = view.findViewById<TextView>(R.id.tvAddExpenseDate)
         val heading = view.findViewById<TextView>(R.id.tvAddExpenseHeading)
-
-        val categories = listOf("Ăn uống", "Lưu trú", "Di chuyển", "Vé tham quan", "Khác")
-        payerSpinner.adapter = ArrayAdapter(
-            requireContext(), android.R.layout.simple_spinner_dropdown_item, members.map { it.name }
-        )
-        categorySpinner.adapter = ArrayAdapter(
-            requireContext(), android.R.layout.simple_spinner_dropdown_item, categories
-        )
-
-        members.forEach { member ->
-            val checkBox = CheckBox(requireContext()).apply {
-                text = member.name
-                isChecked = true
-                setPadding(0, 4, 0, 4)
-            }
-            checkboxes[member.id] = checkBox
-            memberContainer.addView(checkBox)
-        }
+        val save = view.findViewById<Button>(R.id.btnSaveAddExpense)
+        save.isEnabled = false
 
         fun refreshDate() {
-            dateLabel.text = "Ngày chi: " + SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN"))
-                .format(Date(selectedDate))
+            dateLabel.text = "Ngày chi: " + SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN")).format(Date(selectedDate))
         }
         refreshDate()
         dateLabel.setOnClickListener {
-            val cal = Calendar.getInstance().apply { timeInMillis = selectedDate }
-            DatePickerDialog(requireContext(), { _, year, month, day ->
+            val day = Calendar.getInstance().apply { timeInMillis = selectedDate }
+            DatePickerDialog(requireContext(), { _, year, month, date ->
                 selectedDate = Calendar.getInstance().apply {
-                    set(year, month, day, 12, 0, 0)
+                    set(year, month, date, 12, 0, 0)
                     set(Calendar.MILLISECOND, 0)
                 }.timeInMillis
                 refreshDate()
-            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+            }, day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH)).show()
         }
-
-        val editId = arguments?.takeIf { it.containsKey(BUNDLE_EXPENSE_ID) }
-            ?.getLong(BUNDLE_EXPENSE_ID)
-        val existing = editId?.let { ExpenseDraftStore.find(requireContext(), it) }
-        if (existing != null) {
-            heading.text = "Sửa khoản chi"
-            titleInput.setText(existing.title)
-            amountInput.setText(existing.amount.toString())
-            noteInput.setText(existing.note)
-            payerSpinner.setSelection(members.indexOfFirst { it.id == existing.payerMemberId }.coerceAtLeast(0))
-            categorySpinner.setSelection(categories.indexOf(existing.category).coerceAtLeast(0))
-            selectedDate = existing.expenseDate
-            selectedReceiptPath = existing.receiptImagePath
-            checkboxes.forEach { (id, checkbox) -> checkbox.isChecked = id in existing.splitMemberIds }
-            refreshDate()
-            showReceipt(view)
-        }
-
         view.findViewById<Button>(R.id.btnPickExpenseReceipt).setOnClickListener { pickImage.launch("image/*") }
         view.findViewById<Button>(R.id.btnTakeExpenseReceipt).setOnClickListener {
             try {
-                // Must be inside filesDir/receipts because FileProvider exposes only that path.
-                val temp = receiptDestination("jpg")
-                pendingCameraFile = temp
-                val uri = FileProvider.getUriForFile(
-                    requireContext(), "${requireContext().packageName}.fileprovider", temp
-                )
-                takePicture.launch(uri)
-            } catch (error: Exception) {
-                showError("Kiểm tra FileProvider trong AndroidManifest: ${error.message}")
-            }
+                val file = receiptDestination("jpg")
+                pendingCameraFile = file
+                takePicture.launch(FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.fileprovider", file))
+            } catch (e: Exception) { showError("Không mở được camera: ${e.message}") }
+        }
+        if (tripId == null) { heading.text = "Chưa chọn chuyến đi (thiếu tripId)"; return }
+
+        val repository = ExpenseRoomRepository(requireContext())
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                repository.trip(tripId)
+                val editId = arguments?.takeIf { it.containsKey(BUNDLE_EXPENSE_ID) }?.getLong(BUNDLE_EXPENSE_ID)
+                existing = editId?.let { repository.expense(tripId, it) }
+                if (editId != null) requireNotNull(existing) { "Khoản chi không tồn tại" }
+                members = repository.members(tripId).filter {
+                    (it.joinStatus == "APPROVED" && it.isActive) ||
+                        (it.id == existing?.payerMemberId) || (it.id in existing?.splitMemberIds.orEmpty())
+                }
+                categories = repository.categories()
+            }.onSuccess {
+                if (members.isEmpty()) {
+                    heading.text = "Chưa có thành viên đã duyệt và đang hoạt động"
+                    return@onSuccess
+                }
+                payer.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, members.map { it.name })
+                category.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, categories.map { it.name })
+                val editing = existing
+                if (editing != null) {
+                    heading.text = "Sửa khoản chi"
+                    title.setText(editing.title)
+                    amount.setText(editing.amount.toString())
+                    note.setText(editing.note)
+                    selectedDate = editing.expenseDate
+                    if (savedInstanceState == null) selectedReceiptPath = editing.receiptImagePath
+                    payer.setSelection(members.indexOfFirst { it.id == editing.payerMemberId }.coerceAtLeast(0))
+                    category.setSelection(categories.indexOfFirst { it.categoryId == editing.categoryId }.coerceAtLeast(0))
+                }
+                checkboxes.clear()
+                memberContainer.removeAllViews()
+                members.forEach { m ->
+                    val checkbox = CheckBox(requireContext()).apply {
+                        text = if (m.isActive) m.name else "${m.name} (đã rời nhóm)"
+                        isChecked = editing?.let { m.id in it.splitMemberIds } ?: true
+                        isEnabled = m.isActive && m.joinStatus == "APPROVED" || isChecked
+                        setPadding(0, 4, 0, 4)
+                    }
+                    checkboxes[m.id] = checkbox
+                    memberContainer.addView(checkbox)
+                }
+                refreshDate()
+                showReceipt(view)
+                save.isEnabled = true
+            }.onFailure { heading.text = "Lỗi Room: ${it.message}" }
         }
 
-        view.findViewById<Button>(R.id.btnSaveAddExpense).setOnClickListener {
-            val title = titleInput.text.toString().trim()
-            val result = ExpenseAmountValidator.validateAmount(amountInput.text.toString())
+        save.setOnClickListener {
+            val amountValidation = ExpenseAmountValidator.validateAmount(amount.text.toString())
             val chosenMembers = checkboxes.filterValues { it.isChecked }.keys.sorted()
+            val payerId = members.getOrNull(payer.selectedItemPosition)?.id
+            val categoryId = categories.getOrNull(category.selectedItemPosition)?.categoryId
             when {
-                title.isBlank() -> titleInput.error = "Vui lòng nhập tên khoản chi"
-                !result.isValid -> amountInput.error = "Số tiền phải là số nguyên dương"
+                title.text.isBlank() -> title.error = "Vui lòng nhập tên khoản chi"
+                !amountValidation.isValid -> amount.error = "Số tiền phải là số nguyên dương"
                 chosenMembers.isEmpty() -> showError("Hãy chọn ít nhất một người chia tiền")
-                members.isEmpty() -> showError("Không có thành viên đã duyệt, còn hoạt động")
+                payerId == null || categoryId == null -> showError("Thiếu người thanh toán hoặc danh mục")
                 else -> {
+                    save.isEnabled = false
                     val draft = ExpenseDraft(
                         id = existing?.id ?: 0L,
-                        title = title,
-                        amount = requireNotNull(result.amount),
-                        payerMemberId = members[payerSpinner.selectedItemPosition].id,
+                        title = title.text.toString().trim(),
+                        amount = requireNotNull(amountValidation.amount),
+                        payerMemberId = payerId,
                         splitMemberIds = chosenMembers,
-                        category = categories[categorySpinner.selectedItemPosition],
+                        category = categories.first { it.categoryId == categoryId }.name,
+                        categoryId = categoryId,
                         expenseDate = selectedDate,
                         receiptImagePath = selectedReceiptPath,
-                        note = noteInput.text.toString().trim()
+                        note = note.text.toString().trim()
                     )
-                    val savedId = ExpenseDraftStore.save(requireContext(), draft)
-                    parentFragmentManager.setFragmentResult(RESULT_KEY, Bundle().apply {
-                        putLong("expense_id", savedId)
-                    })
-                    showError("Đã lưu khoản chi (bản cục bộ)")
-                    dismiss()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        runCatching { repository.save(tripId, draft) }.onSuccess { id ->
+                            parentFragmentManager.setFragmentResult(RESULT_KEY, Bundle().apply { putLong("expense_id", id) })
+                            dismiss()
+                        }.onFailure {
+                            save.isEnabled = true
+                            showError("Lưu Room thất bại: ${it.message}")
+                        }
+                    }
                 }
             }
         }
@@ -205,17 +220,13 @@ class AddExpenseFragment : DialogFragment(R.layout.fragment_add_expense) {
         return File(dir, "receipt_${UUID.randomUUID()}.$ext")
     }
 
-    private fun showReceipt(root: View) {
-        val image = root.findViewById<ImageView>(R.id.ivExpenseReceipt)
+    private fun showReceipt(view: View) {
+        val image = view.findViewById<ImageView>(R.id.ivExpenseReceipt)
         val file = selectedReceiptPath?.let(::File)
-        if (file != null && file.isFile) {
+        if (file?.isFile == true) {
             image.visibility = View.VISIBLE
-            val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-            image.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath, options))
-        } else {
-            image.setImageDrawable(null)
-            image.visibility = View.GONE
-        }
+            image.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = 4 }))
+        } else image.visibility = View.GONE
     }
 
     private fun showError(message: String) {

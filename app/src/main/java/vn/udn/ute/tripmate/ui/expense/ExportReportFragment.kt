@@ -18,12 +18,22 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.utils.toCurrencyVn
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class ExportReportFragment : DialogFragment() {
+    companion object {
+        fun newInstance(tripId: Long) = ExportReportFragment().apply { arguments = FinanceTripArgs.of(tripId) }
+    }
+
+    private var loaded: ExpenseRoomRepository.Snapshot? = null
+    private var csvButton: Button? = null
+    private var pdfButton: Button? = null
+
 
     private var lastUri: Uri? = null
     private var lastMime = "application/pdf"
@@ -127,8 +137,8 @@ class ExportReportFragment : DialogFragment() {
                 text = """
                     Xuất thông tin chi tiêu của chuyến đi.
 
-                    Dữ liệu lấy từ các khoản chi đã lưu cục bộ.
-                    Chưa kết nối lịch trình và công nợ Room.
+                    Dữ liệu lấy từ Room của chuyến đi đang chọn.
+                    Gồm lịch trình, khoản chi, công nợ và ảnh hóa đơn.
                 """.trimIndent()
 
                 textSize = 14f
@@ -139,7 +149,8 @@ class ExportReportFragment : DialogFragment() {
         layout.addView(
             Button(context).apply {
                 text = "Xuất CSV cho Excel"
-
+                isEnabled = false
+                csvButton = this
                 setOnClickListener {
                     exportCsv.launch(
                         "TripMate_ChiTieu.csv"
@@ -152,7 +163,8 @@ class ExportReportFragment : DialogFragment() {
         layout.addView(
             Button(context).apply {
                 text = "Xuất báo cáo PDF"
-
+                isEnabled = false
+                pdfButton = this
                 setOnClickListener {
                     exportPdf.launch(
                         "TripMate_BaoCao.pdf"
@@ -177,33 +189,42 @@ class ExportReportFragment : DialogFragment() {
         }
     }
 
-    // Lay danh sach khoan chi
-    private fun expenseRows():
-            List<ExpenseCsvWriter.Row> {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        loadSnapshot()
+    }
 
-        val drafts = ExpenseDraftStore.all(
-            requireContext()
-        )
+    override fun onResume() {
+        super.onResume()
+        if (view != null) loadSnapshot()
+    }
 
-        val formatter = SimpleDateFormat(
-            "dd/MM/yyyy",
-            Locale("vi", "VN")
-        )
+    private fun loadSnapshot() {
+        val tripId = FinanceTripArgs.get(this)
+        if (tripId == null) {
+            toast("Thiếu tripId của chuyến đi")
+            return
+        }
+        csvButton?.isEnabled = false
+        pdfButton?.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { ExpenseRoomRepository(requireContext()).snapshot(tripId) }
+                .onSuccess {
+                    loaded = it
+                    csvButton?.isEnabled = true
+                    pdfButton?.isEnabled = true
+                }.onFailure { toast("Không tải được dữ liệu Room: ${it.message}") }
+        }
+    }
 
-        val names = ExpenseDraftStore
-            .demoMembers()
-            .associate { member ->
-                member.id to member.name
-            }
-
-        return drafts.map { expense ->
+    private fun expenseRows(): List<ExpenseCsvWriter.Row> {
+        val snapshot = requireNotNull(loaded) { "Chưa tải xong dữ liệu Room" }
+        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale("vi", "VN"))
+        return snapshot.expenses.map { expense ->
             ExpenseCsvWriter.Row(
-                formatter.format(
-                    Date(expense.expenseDate)
-                ),
+                formatter.format(Date(expense.expenseDate)),
                 expense.title,
-                names[expense.payerMemberId]
-                    ?: "Không rõ",
+                snapshot.memberNames[expense.payerMemberId] ?: "Thành viên #${expense.payerMemberId}",
                 expense.category,
                 expense.amount
             )
@@ -212,6 +233,7 @@ class ExportReportFragment : DialogFragment() {
 
     // Tao tai lieu PDF
     private fun createPdf(): PdfDocument {
+        val snapshot = requireNotNull(loaded) { "Chưa tải xong dữ liệu Room" }
 
         val pdf = PdfDocument()
 
@@ -293,14 +315,16 @@ class ExportReportFragment : DialogFragment() {
             22f
         )
 
-        drawLine(
-            "Lich trinh: Chua co du lieu Room"
-        )
+        drawLine("Chuyen di: ${snapshot.trip.title} - ${snapshot.trip.destination}")
+        drawLine("Lich trinh", 18f)
+        if (snapshot.activities.isEmpty()) drawLine("Chua co hoat dong trong lich trinh")
+        snapshot.activities.forEach { activity ->
+            val start = "%02d:%02d".format(Locale.US, activity.startTimeMin / 60, activity.startTimeMin % 60)
+            val end = "%02d:%02d".format(Locale.US, activity.endTimeMin / 60, activity.endTimeMin % 60)
+            drawLine("Ngay ${activity.dayIndex} | $start - $end | ${activity.title} (${activity.location})", 11f)
+        }
 
-        drawLine(
-            "Danh sach chi tieu",
-            18f
-        )
+        drawLine("Danh sach chi tieu", 18f)
 
         val rows = expenseRows()
         if (rows.isEmpty()) drawLine("Chua co khoan chi nao.")
@@ -331,13 +355,17 @@ class ExportReportFragment : DialogFragment() {
             18f
         )
 
-        drawLine(
-            "Du no nhom: " +
-                    "Can ket noi Room de tinh chinh xac."
-        )
+        drawLine("Cong no nhom", 18f)
+        val balances = snapshot.balances()
+        val recommendations = DebtSimplifier.simplifyDebts(balances)
+        if (recommendations.isEmpty()) drawLine("Khong con cong no can thanh toan")
+        recommendations.forEach { tx ->
+            drawLine("${snapshot.memberNames[tx.fromMemberId] ?: "#${tx.fromMemberId}"} -> " +
+                "${snapshot.memberNames[tx.toMemberId] ?: "#${tx.toMemberId}"}: ${tx.amount.toCurrencyVn()}", 11f)
+        }
 
         // Include each receipt that exists, not only the first image.
-        ExpenseDraftStore.all(requireContext()).forEach { expense ->
+        snapshot.expenses.forEach { expense ->
             val path = expense.receiptImagePath ?: return@forEach
             val options = BitmapFactory.Options().apply { inSampleSize = 4 }
             val bitmap = BitmapFactory.decodeFile(path, options) ?: return@forEach
@@ -359,6 +387,13 @@ class ExportReportFragment : DialogFragment() {
         }
 
         return pdf
+    }
+
+    override fun onDestroyView() {
+        loaded = null
+        csvButton = null
+        pdfButton = null
+        super.onDestroyView()
     }
 
     // Chia se file da xuat

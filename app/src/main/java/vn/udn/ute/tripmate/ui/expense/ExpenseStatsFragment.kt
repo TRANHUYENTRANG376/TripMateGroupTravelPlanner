@@ -8,11 +8,16 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.fragment.app.DialogFragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.utils.toCurrencyVn
 
-/** Biểu đồ demo lấy dữ liệu đã lưu; tương lai thay bằng StateFlow/Room. */
 class ExpenseStatsFragment : DialogFragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+    companion object {
+        fun newInstance(tripId: Long) = ExpenseStatsFragment().apply { arguments = FinanceTripArgs.of(tripId) }
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, parent: ViewGroup?, state: Bundle?): View {
         val ctx = requireContext()
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
@@ -20,33 +25,50 @@ class ExpenseStatsFragment : DialogFragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(20))
         }
-        val drafts = ExpenseDraftStore.all(ctx)
-        val grouped = drafts.groupBy { it.category }
-            .mapValues { (_, items) -> items.sumOf { it.amount } }
-        val heading = TextView(ctx).apply {
-            text = "Thống kê chi tiêu (bản cục bộ)"
-            textSize = 21f
-            setTextColor(android.graphics.Color.rgb(15,122,99))
-        }
-        layout.addView(heading)
-        if (drafts.isEmpty()) {
-            layout.addView(TextView(ctx).apply {
-                text = "Chưa có khoản chi nào. Hãy thêm khoản chi trước."
-                textSize = 15f
-            })
-        }
-        val chart = DonutChartView(ctx).apply { setValues(grouped.values.toList()) }
-        layout.addView(chart, LinearLayout.LayoutParams(dp(230), dp(230)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL })
-        val total = grouped.values.sum()
-        layout.addView(TextView(ctx).apply { text = "Tổng chi: ${total.toCurrencyVn()}"; textSize = 18f })
-        grouped.forEach { (category, amount) ->
-            layout.addView(TextView(ctx).apply {
-                text = "$category: ${amount.toCurrencyVn()}"
-                textSize = 16f
-                setPadding(0,dp(8),0,dp(8))
-            })
+        layout.addView(TextView(ctx).apply { text = "Thống kê chi tiêu từ Room"; textSize = 21f })
+        val id = FinanceTripArgs.get(this)
+        if (id == null) {
+            layout.addView(TextView(ctx).apply { text = "Thiếu tripId của chuyến đi" })
+        } else {
+            viewLifecycleOwnerSafeLoad(layout, id, ::dp)
         }
         return ScrollView(ctx).apply { addView(layout) }
+    }
+
+    /** Called after view creation, because viewLifecycleOwner is unavailable in onCreateView. */
+    private fun viewLifecycleOwnerSafeLoad(layout: LinearLayout, tripId: Long, dp: (Int) -> Int) {
+        pendingLoad = Triple(layout, tripId, dp)
+    }
+
+    private var pendingLoad: Triple<LinearLayout, Long, (Int) -> Int>? = null
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val (layout, id, dp) = pendingLoad ?: return
+        pendingLoad = null
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { ExpenseRoomRepository(requireContext()).expenses(id) }.onSuccess { expenses ->
+                val grouped = expenses.groupBy { it.category }.mapValues { it.value.sumOf { item -> item.amount } }
+                if (expenses.isEmpty()) layout.addView(TextView(requireContext()).apply {
+                    text = "Chưa có khoản chi nào trong chuyến đi"
+                })
+                val chart = DonutChartView(requireContext()).apply { setValues(grouped.values.toList()) }
+                layout.addView(chart, LinearLayout.LayoutParams(dp(230), dp(230)).apply {
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                })
+                layout.addView(TextView(requireContext()).apply {
+                    text = "Tổng chi: ${expenses.sumOf { it.amount }.toCurrencyVn()}"; textSize = 18f
+                })
+                grouped.forEach { (category, amount) ->
+                    layout.addView(TextView(requireContext()).apply {
+                        text = "$category: ${amount.toCurrencyVn()}"; textSize = 16f
+                        setPadding(0, dp(8), 0, dp(8))
+                    })
+                }
+            }.onFailure {
+                layout.addView(TextView(requireContext()).apply { text = "Lỗi Room: ${it.message}" })
+            }
+        }
     }
 
     override fun onStart() {
