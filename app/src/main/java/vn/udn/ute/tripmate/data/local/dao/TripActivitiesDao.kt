@@ -112,6 +112,10 @@ interface TripActivitiesDao {
         tripId: Long,
         dayIndex: Int
     ): Int
+    @Query("""
+        SELECT * FROM trip_activities   
+        WHERE trip_id = :tripId AND day_index = :dayIndex 
+        ORDER BY order_index ASC, start_time_min ASC  
         LIMIT 1
     """)
     suspend fun getFirstActivityOfDay(
