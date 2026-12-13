@@ -153,7 +153,7 @@ class AddPlaceFragment : Fragment() {
     }
 
     private fun returnPickedPlace(place: PlacesEntity) {
-        parentFragmentManager.setFragmentResult(
+        requireActivity().supportFragmentManager.setFragmentResult(
             ScheduleViewModel.REQ_KEY_PICK_PLACE,
             bundleOf(ScheduleViewModel.BUNDLE_PLACE_ID to place.placeId)
         )

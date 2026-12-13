@@ -73,7 +73,7 @@ class DailyScheduleFragment : Fragment() {
     }
 
     private fun setupFragmentResultListener() {
-        parentFragmentManager.setFragmentResultListener(
+        requireActivity().supportFragmentManager.setFragmentResultListener(
             ScheduleViewModel.REQ_KEY_PICK_PLACE,
             viewLifecycleOwner
         ) { _, bundle ->
