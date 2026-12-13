@@ -2,7 +2,7 @@ package vn.udn.ute.tripmate.ui.expense
 
 import java.util.Locale
 
-/** NAPAS VietQR account-transfer EMV TLV; bankBin must be the six-digit NAPAS BIN. */
+
 object VietQrPayload {
     private fun tlv(tag: String, value: String): String {
         require(value.length <= 99) { "VietQR field too long" }
@@ -18,14 +18,18 @@ object VietQrPayload {
         val body = tlv("00", "01") + tlv("01", "12") + tlv("38", merchant) +
             tlv("53", "704") + tlv("54", amount.toString()) + tlv("58", "VN") +
             tlv("62", tlv("08", "TRIPMATE")) + "6304"
+        return body + String.format(Locale.US, "%04X", crc16(body))
+    }
+
+    fun crc16(data: String): Int {
         var crc = 0xFFFF
-        body.toByteArray(Charsets.US_ASCII).forEach { byte ->
+        data.toByteArray(Charsets.US_ASCII).forEach { byte ->
             crc = crc xor ((byte.toInt() and 0xFF) shl 8)
             repeat(8) {
                 crc = if ((crc and 0x8000) != 0) ((crc shl 1) xor 0x1021) and 0xFFFF
                 else (crc shl 1) and 0xFFFF
             }
         }
-        return body + String.format(Locale.US, "%04X", crc)
+        return crc
     }
 }
