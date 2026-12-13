@@ -1,13 +1,18 @@
 package vn.udn.ute.tripmate.ui.prep
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -17,6 +22,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -37,6 +43,17 @@ class MyPrepFragment : Fragment() {
     private var userId: Long = DEFAULT_USER_ID
     private var isUpdatingFromState = false
     private var toastHideJob: Job? = null
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted && _binding != null) {
+                Snackbar.make(
+                    binding.root,
+                    "Chưa có quyền thông báo: báo thức vẫn kêu nhưng không hiện nội dung chuyến đi.",
+                    Snackbar.LENGTH_LONG
+                ).show()
+            }
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -130,6 +147,7 @@ class MyPrepFragment : Fragment() {
 
         binding.swAutoAlarm.setOnCheckedChangeListener { _, isChecked ->
             if (!isUpdatingFromState) {
+                if (isChecked) requestNotificationPermissionIfNeeded()
                 viewModel.toggleAutoAlarm(isChecked)
             }
         }
@@ -253,6 +271,15 @@ class MyPrepFragment : Fragment() {
         val transaction = beginTransaction()
         transaction.body()
         transaction.commit()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     companion object {

@@ -144,7 +144,7 @@ class TripAlarmsFragment : Fragment() {
             if (!canScheduleExact) {
                 Toast.makeText(
                     requireContext(),
-                    "Chưa có quyền báo thức chính xác, đang dùng chế độ dự phòng",
+                    "Chưa có quyền báo thức chính xác. Báo thức có thể lệch vài phút.",
                     Toast.LENGTH_LONG
                 ).show()
             }
