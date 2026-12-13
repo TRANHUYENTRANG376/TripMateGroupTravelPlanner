@@ -66,6 +66,26 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="@string/trip_label_lodging"
+            android:textColor="#344054"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtLodgingName"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="@string/trip_hint_lodging"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
+            android:padding="12dp"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="Ngân sách dự kiến (VNĐ)"
             android:textColor="#344054"
             android:textStyle="bold" />

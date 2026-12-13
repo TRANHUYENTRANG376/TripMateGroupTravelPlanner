@@ -67,6 +67,26 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="@string/trip_label_lodging"
+            android:textColor="#344054"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtEditLodgingName"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:background="@android:drawable/edit_text"
+            android:hint="@string/trip_hint_lodging"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
+            android:padding="12dp"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="Ngân sách dự kiến (VNĐ)"
             android:textColor="#344054"
             android:textStyle="bold" />
@@ -81,6 +101,23 @@
             android:inputType="number"
             android:padding="12dp" />
 
+        <!-- V7 frame 14: sửa ngày (endDate không nhỏ hơn startDate, Mục 5.3) -->
+        <Button
+            android:id="@+id/btnEditStartDate"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:text="@string/trip_pick_start_date"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/btnEditEndDate"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/trip_pick_end_date"
+            android:textAllCaps="false" />
+
         <Button
             android:id="@+id/btnUpdateTrip"
             android:layout_width="match_parent"
@@ -90,6 +127,35 @@
             android:text="Lưu thay đổi"
             android:textAllCaps="false"
             android:textColor="#FFFFFF" />
+
+        <!-- V7 frame 14: Soft Delete (status = CANCELLED) và Hard Delete (Cloud Function deleteTrip) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelTrip"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="52dp"
+            android:text="@string/trip_action_cancel_trip" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteTrip"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="52dp"
+            android:text="@string/trip_action_delete_trip"
+            android:textColor="@color/color_error_danger" />
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progressEditTrip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:indeterminate="true"
+            android:visibility="gone" />
 
     </LinearLayout>
 </ScrollView>

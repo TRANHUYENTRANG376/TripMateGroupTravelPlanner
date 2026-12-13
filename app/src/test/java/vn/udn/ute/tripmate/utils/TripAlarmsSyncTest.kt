@@ -49,10 +49,8 @@ class TripAlarmsSyncTest {
         assertEquals(hm(8, 10), result.getValue(5).wakeUpMin)
         assertEquals(hm(9, 40), result.getValue(5).departMin)
 
-
         assertEquals(manualDay3, result.getValue(3))
         assertTrue(result.getValue(3).isManual)
-
 
         assertFalse(result.getValue(4).isEnabled)
         assertTrue(result.getValue(1).isEnabled)

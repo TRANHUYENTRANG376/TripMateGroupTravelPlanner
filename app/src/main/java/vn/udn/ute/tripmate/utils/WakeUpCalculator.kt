@@ -1,6 +1,5 @@
 package vn.udn.ute.tripmate.utils
 
-
 object WakeUpCalculator {
     private const val DAY_MINUTES = 24 * 60
     data class Preset(

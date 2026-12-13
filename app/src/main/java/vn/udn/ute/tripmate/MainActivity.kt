@@ -3,112 +3,164 @@ package vn.udn.ute.tripmate
 import android.os.Bundle
 import android.view.View
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.IdRes
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import androidx.lifecycle.ViewModelProvider
+import androidx.fragment.app.commit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.data.remote.firestore.UiEvent
+import vn.udn.ute.tripmate.data.remote.firestore.WriteEvents
 import vn.udn.ute.tripmate.databinding.ActivityMainBinding
+import vn.udn.ute.tripmate.ui.TopLevelDestination
+import vn.udn.ute.tripmate.ui.auth.WelcomeFragment
 import vn.udn.ute.tripmate.ui.map.MapRouteFragment
 import vn.udn.ute.tripmate.ui.prep.MyPrepFragment
 import vn.udn.ute.tripmate.ui.profile.ProfileFragment
-import vn.udn.ute.tripmate.ui.schedule.DailyScheduleFragment
 import vn.udn.ute.tripmate.ui.trip.HomeFragment
-import vn.udn.ute.tripmate.viewmodel.ProfileViewModel
+import vn.udn.ute.tripmate.ui.trip.TripHubFragment
+import vn.udn.ute.tripmate.utils.networkOnlineFlow
+import vn.udn.ute.tripmate.utils.showSnackbar
+import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : androidx.appcompat.app.AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private lateinit var profileViewModel: ProfileViewModel
+    private val sessionViewModel: SessionViewModel by viewModels {
+        (application as TripMateApplication).viewModelFactory
+    }
+
+    private val lifecycleCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
+            if (f is DialogFragment) return
+            val tab = f as? TopLevelDestination
+            val show = tab != null
+            val visibility = if (show) View.VISIBLE else View.GONE
+            binding.bottomNavigation.visibility = visibility
+            binding.viewBottomNavDivider.visibility = visibility
+            // isChecked không kích hoạt listener, tránh vòng lặp chuyển tab.
+            tab?.let { binding.bottomNavigation.menu.findItem(it.navId)?.isChecked = true }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main) { view, insets ->
-            val systemBars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or
-                        WindowInsetsCompat.Type.displayCutout()
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(
-                systemBars.left,
-                systemBars.top,
-                systemBars.right,
-                systemBars.bottom
-            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
 
-        profileViewModel = ViewModelProvider(
-            this,
-            ProfileViewModel.factory(this)
-        )[ProfileViewModel::class.java]
+        // recursive = false: tab con của TripHub không làm BottomNav biến mất (V7 Mục 3.2).
+        supportFragmentManager.registerFragmentLifecycleCallbacks(lifecycleCallbacks, false)
 
+        // Mục 3.1: Firebase tự giữ phiên; chỉ kiểm tra khi Activity tạo lần đầu.
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .setReorderingAllowed(true)
-                .replace(R.id.mainFragmentContainer, HomeFragment())
-                .commit()
-            binding.bottomNavigation.selectedItemId = R.id.nav_home
+            if (sessionViewModel.uid == null) showAuthStart() else showHome()
         }
-
         setupBottomNavigation()
-        supportFragmentManager.addOnBackStackChangedListener {
-            updateBottomNavVisibility()
-        }
-        updateBottomNavVisibility()
+        collectSessionEvents()
     }
 
-    fun selectBottomTab(@IdRes tabId: Int) {
-        if (supportFragmentManager.backStackEntryCount > 0) {
-            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+    override fun onDestroy() {
+        supportFragmentManager.unregisterFragmentLifecycleCallbacks(lifecycleCallbacks)
+        super.onDestroy()
+    }
+
+    /** Chưa đăng nhập: nạp WelcomeFragment (Mục 3.1). Cũng dùng sau khi đăng xuất: xóa back stack (Mục 3.2). */
+    fun showAuthStart() = showRoot(WelcomeFragment())
+
+    /** Đã đăng nhập, hoặc vừa đăng nhập/đăng ký xong: xóa back stack Auth và nạp Trang chủ (Mục 3.1). */
+    fun showHome() = showRoot(HomeFragment())
+
+    private fun showRoot(fragment: Fragment) {
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        supportFragmentManager.commit {
+            setReorderingAllowed(true)
+            replace(R.id.mainFragmentContainer, fragment)
         }
-        binding.bottomNavigation.selectedItemId = tabId
+    }
+
+    /**
+     * Lỗi ghi Firestore (Mục 12.2) và mất quyền vào chuyến (bị loại, chuyến bị xóa) hiện Snackbar.
+     * Banner "Đang ngoại tuyến": NetworkCallback đăng ký khi STARTED, gỡ khi STOPPED (Mục 12.2).
+     */
+    private fun collectSessionEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    networkOnlineFlow().collect { online -> binding.tvOfflineBanner.isVisible = !online }
+                }
+                launch {
+                    WriteEvents.events.collect { event ->
+                        val text = when (event) {
+                            is UiEvent.Message -> event.text
+                            is UiEvent.WriteFailed -> event.text
+                        }
+                        binding.root.showSnackbar(text)
+                    }
+                }
+                launch {
+                    sessionViewModel.lostAccess.collect {
+                        switchTab(R.id.nav_home, HomeFragment())
+                        binding.root.showSnackbar(getString(R.string.error_removed_from_trip))
+                    }
+                }
+            }
+        }
     }
 
     private fun setupBottomNavigation() {
         binding.bottomNavigation.setOnItemSelectedListener { item ->
-            val currentUserId = profileViewModel.currentUserId.value
-            val tabUserId = currentUserId.takeIf { it > 0L } ?: DEFAULT_USER_ID
-
-            val targetFragment = when (item.itemId) {
+            val target: Fragment = when (item.itemId) {
                 R.id.nav_home -> HomeFragment()
-                R.id.nav_schedule -> DailyScheduleFragment.newInstance(DEFAULT_TRIP_ID, tabUserId)
-                R.id.nav_prep -> MyPrepFragment.newInstance(DEFAULT_TRIP_ID, tabUserId)
-                R.id.nav_map -> MapRouteFragment.newInstance(DEFAULT_TRIP_ID)
-                R.id.nav_profile -> ProfileFragment.newInstance()
+                R.id.nav_schedule -> TripHubFragment()
+                R.id.nav_prep -> MyPrepFragment()
+                R.id.nav_map -> MapRouteFragment()
+                R.id.nav_profile -> ProfileFragment()
                 else -> return@setOnItemSelectedListener false
             }
-
-            switchRootTab(targetFragment)
+            switchTab(item.itemId, target)
             true
         }
+        binding.bottomNavigation.setOnItemReselectedListener { /* không dựng lại tab đang xem */ }
     }
 
-    private fun switchRootTab(fragment: Fragment) {
-        if (supportFragmentManager.backStackEntryCount > 0) {
-            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+    /** Chọn một tab của BottomNav từ màn con (ví dụ Chi tiết chuyến mở tab Lịch trình); đi qua listener như khi bấm. */
+    fun openTab(navId: Int) {
+        binding.bottomNavigation.selectedItemId = navId
+    }
+
+    /** Home luôn là gốc, không vào back stack; tab khác addToBackStack(TAB) nên Back về Home. */
+    private fun switchTab(tabId: Int, fragment: Fragment) {
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        supportFragmentManager.commit {
+            setReorderingAllowed(true)
+            replace(R.id.mainFragmentContainer, HomeFragment())
         }
-        supportFragmentManager.beginTransaction()
-            .setReorderingAllowed(true)
-            .replace(R.id.mainFragmentContainer, fragment)
-            .commit()
+        if (tabId != R.id.nav_home) {
+            supportFragmentManager.commit {
+                setReorderingAllowed(true)
+                replace(R.id.mainFragmentContainer, fragment)
+                addToBackStack(TAB_BACK_STACK)
+            }
+        }
     }
 
-    private fun updateBottomNavVisibility() {
-        val showBottomNav = supportFragmentManager.backStackEntryCount == 0
-        val visibility = if (showBottomNav) View.VISIBLE else View.GONE
-        binding.bottomNavigation.visibility = visibility
-        binding.viewBottomNavDivider.visibility = visibility
-    }
-
-    companion object {
-        private const val DEFAULT_TRIP_ID = 1L
-        private const val DEFAULT_USER_ID = 1L
+    private companion object {
+        const val TAB_BACK_STACK = "TAB"
     }
 }

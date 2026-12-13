@@ -41,4 +41,142 @@
 
 
 
+    <!-- V7 Core: trạng thái dùng chung (DAC_TA_V7 Mục 3.3, 6 frame 36-37, 12.2) -->
+    <string name="state_loading">Đang tải</string>
+    <string name="state_empty_no_trip">Chưa có chuyến đi nào</string>
+    <string name="state_empty_default">Chưa có dữ liệu</string>
+    <string name="state_error_default">Không tải được dữ liệu</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="error_network_required">Cần kết nối mạng</string>
+    <string name="state_syncing">Đang đồng bộ</string>
+    <string name="error_removed_from_trip">Bạn không còn trong chuyến này</string>
+    <string name="error_open_app_failed">Không tìm thấy ứng dụng phù hợp</string>
+
+    <!-- V7 Core: TripHub 3 tab (DAC_TA_V7 Mục 3.2) -->
+    <string name="trip_hub_tab_schedule">Lịch trình</string>
+    <string name="trip_hub_tab_expense">Chi tiêu</string>
+    <string name="trip_hub_tab_members">Thành viên</string>
+
+    <!-- V7 Core: Auth 5 màn (DAC_TA_V7 Mục 6 frame 04 đến 08) -->
+    <string name="auth_welcome_title">TripMate</string>
+    <string name="auth_welcome_subtitle">Lên kế hoạch, chia chi phí và đồng hành cùng cả nhóm trong mọi chuyến đi</string>
+    <string name="auth_action_get_started">Bắt đầu</string>
+    <string name="auth_action_have_account">Tôi đã có tài khoản</string>
+    <string name="auth_onboarding_skip">Bỏ qua</string>
+    <string name="auth_onboarding_next">Tiếp tục</string>
+    <string name="auth_onboarding_slide1_title">Lịch trình chung cho cả nhóm</string>
+    <string name="auth_onboarding_slide1_body">Mọi thành viên cùng xem và cập nhật lịch trình theo từng ngày</string>
+    <string name="auth_onboarding_slide2_title">Chia chi phí rõ ràng</string>
+    <string name="auth_onboarding_slide2_body">Ghi khoản chi và biết ngay ai cần trả ai bao nhiêu</string>
+    <string name="auth_onboarding_slide3_title">Không lỡ giờ xuất phát</string>
+    <string name="auth_onboarding_slide3_body">Báo thức tự tính giờ dậy theo hoạt động đầu tiên trong ngày</string>
+    <string name="auth_onboarding_page_indicator">Trang %1$d trên %2$d</string>
+    <string name="auth_login_title">Đăng nhập</string>
+    <string name="auth_login_subtitle">Chào mừng bạn quay lại TripMate</string>
+    <string name="auth_hint_full_name">Họ và tên</string>
+    <string name="auth_hint_email">Email</string>
+    <string name="auth_hint_phone_optional">Số điện thoại (không bắt buộc)</string>
+    <string name="auth_hint_password">Mật khẩu</string>
+    <string name="auth_action_login">Đăng nhập</string>
+    <string name="auth_action_forgot_password">Quên mật khẩu?</string>
+    <string name="auth_divider_or">hoặc</string>
+    <string name="auth_action_google">Tiếp tục với Google</string>
+    <string name="auth_action_go_register">Chưa có tài khoản? Đăng ký</string>
+    <string name="auth_register_title">Tạo tài khoản</string>
+    <string name="auth_register_subtitle">Chỉ mất một phút để bắt đầu</string>
+    <string name="auth_action_register">Tạo tài khoản</string>
+    <string name="auth_action_go_login">Đã có tài khoản? Đăng nhập</string>
+    <string name="auth_forgot_title">Đặt lại mật khẩu</string>
+    <string name="auth_forgot_subtitle">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu</string>
+    <string name="auth_action_send_reset">Gửi email đặt lại</string>
+    <string name="auth_forgot_sent">Đã gửi email đặt lại mật khẩu. Hãy kiểm tra cả thư mục thư rác.</string>
+    <string name="auth_action_back">Quay lại</string>
+    <string name="auth_error_email_invalid">Email không hợp lệ</string>
+    <string name="auth_error_password_short">Mật khẩu tối thiểu 6 ký tự</string>
+    <string name="auth_error_full_name_required">Vui lòng nhập họ và tên</string>
+    <string name="auth_error_phone_invalid">Số điện thoại không hợp lệ</string>
+    <string name="auth_error_phone_in_use">Số điện thoại đã được sử dụng</string>
+    <string name="auth_error_email_in_use">Email đã được sử dụng</string>
+    <string name="auth_error_invalid_credentials">Email hoặc mật khẩu không đúng</string>
+    <string name="auth_error_too_many_requests">Thử quá nhiều lần, vui lòng thử lại sau</string>
+    <string name="auth_error_google_failed">Không đăng nhập được bằng Google</string>
+    <string name="auth_error_generic">Có lỗi xảy ra, vui lòng thử lại</string>
+
+    <!-- V7 Core: Trang chủ và Chuyến đi (DAC_TA_V7 Mục 6 frame 09 đến 14) -->
+    <string name="trip_status_planning">Đang lên kế hoạch</string>
+    <string name="trip_status_ongoing">Đang diễn ra</string>
+    <string name="trip_status_completed">Đã hoàn thành</string>
+    <string name="trip_status_cancelled">Đã hủy</string>
+    <string name="trip_pace_relaxed">Thư giãn</string>
+    <string name="trip_pace_balanced">Cân bằng</string>
+    <string name="trip_pace_explore">Khám phá</string>
+    <string name="trip_budget_economy">Tiết kiệm</string>
+    <string name="trip_budget_moderate">Vừa phải</string>
+    <string name="trip_budget_luxury">Cao cấp</string>
+    <string name="trip_topic_sightseeing">Tham quan</string>
+    <string name="trip_topic_food">Ẩm thực</string>
+    <string name="trip_topic_beach">Biển</string>
+    <string name="trip_topic_cafe">Cà phê</string>
+    <string name="trip_topic_hotel">Nghỉ dưỡng</string>
+    <string name="trip_topic_night_market">Chợ đêm</string>
+    <string name="trip_item_destination">📍 %1$s</string>
+    <string name="trip_item_code">Mã chuyến đi: %1$s</string>
+    <string name="trip_item_budget">Ngân sách: %1$s</string>
+    <string name="trip_dates_range">%1$s – %2$s</string>
+    <string name="trip_hint_lodging">Ví dụ: Khách sạn Mường Thanh</string>
+    <string name="trip_label_lodging">Nơi lưu trú</string>
+    <string name="trip_pick_start_date">Chọn ngày khởi hành</string>
+    <string name="trip_pick_end_date">Chọn ngày kết thúc</string>
+    <string name="trip_error_title_required">Vui lòng nhập tên chuyến đi</string>
+    <string name="trip_error_destination_required">Vui lòng nhập điểm đến</string>
+    <string name="trip_error_lodging_required">Vui lòng nhập nơi lưu trú</string>
+    <string name="trip_error_budget_invalid">Ngân sách phải lớn hơn 0</string>
+    <string name="trip_error_member_count_invalid">Số thành viên không hợp lệ</string>
+    <string name="trip_error_dates_required">Vui lòng chọn ngày khởi hành và ngày kết thúc</string>
+    <string name="trip_error_dates_order">Ngày kết thúc phải sau hoặc bằng ngày khởi hành</string>
+    <string name="trip_error_topics_required">Vui lòng chọn ít nhất một chủ đề</string>
+    <string name="trip_error_quota_exceeded">Đã hết lượt tạo lịch trình hôm nay, vui lòng thử lại sau</string>
+    <string name="trip_error_leader_only">Chỉ Trưởng nhóm được thực hiện thao tác này</string>
+    <string name="trip_error_generic">Có lỗi xảy ra, vui lòng thử lại</string>
+    <string name="trip_weather_unavailable">Chưa có thông tin thời tiết</string>
+    <string name="trip_weather_temperature">%1$d°</string>
+    <string name="trip_weather_updated_at">%1$s · Cập nhật lúc %2$s</string>
+    <string name="weather_clear">Trời quang</string>
+    <string name="weather_partly_cloudy">Ít mây</string>
+    <string name="weather_cloudy">Nhiều mây</string>
+    <string name="weather_fog">Sương mù</string>
+    <string name="weather_drizzle">Mưa phùn</string>
+    <string name="weather_rain">Có mưa</string>
+    <string name="weather_showers">Mưa rào</string>
+    <string name="weather_thunderstorm">Dông</string>
+    <string name="weather_unknown">Không rõ</string>
+    <string name="trip_generating_title">TripMate đang tạo lịch trình...</string>
+    <string name="trip_generating_description">Đang lựa chọn địa điểm phù hợp với sở thích của bạn.</string>
+    <string name="trip_generate_done_title">Đã tạo lịch trình!</string>
+    <string name="trip_generate_done_description">Đã thêm %1$d hoạt động vào lịch trình của chuyến đi.</string>
+    <string name="trip_generate_failed_title">Chưa tạo được lịch trình</string>
+    <string name="trip_generate_empty">Không nhận được hoạt động hợp lệ, vui lòng thử lại</string>
+    <string name="trip_action_view_trip">Xem chuyến đi</string>
+    <string name="trip_action_open_schedule">Mở lịch trình</string>
+    <string name="trip_action_edit">Chỉnh sửa chuyến đi</string>
+    <string name="trip_action_cancel_trip">Hủy chuyến đi</string>
+    <string name="trip_action_delete_trip">Xóa vĩnh viễn</string>
+    <string name="trip_detail_lodging">Lưu trú: %1$s</string>
+    <string name="trip_detail_members">%1$d thành viên</string>
+    <string name="trip_detail_pace_budget">Nhịp độ: %1$s · Mức chi: %2$s</string>
+    <string name="trip_saved">Đã lưu thay đổi</string>
+    <string name="trip_cancelled">Đã hủy chuyến đi</string>
+    <string name="trip_deleted">Đã xóa chuyến đi</string>
+    <string name="trip_confirm_cancel_title">Hủy chuyến đi?</string>
+    <string name="trip_confirm_cancel_message">Chuyến đi sẽ chuyển sang trạng thái Đã hủy. Dữ liệu vẫn được giữ lại.</string>
+    <string name="trip_confirm_delete_title">Xóa vĩnh viễn chuyến đi?</string>
+    <string name="trip_confirm_delete_message">Toàn bộ lịch trình, chi tiêu, thành viên và ảnh của chuyến đi sẽ bị xóa và không thể khôi phục.</string>
+    <string name="trip_confirm_delete_data_loss_title">Còn khoản chưa tất toán</string>
+    <string name="trip_confirm_delete_data_loss_message">Vẫn còn thành viên có số dư chưa thanh toán. Bạn vẫn muốn xóa vĩnh viễn chuyến đi?</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_cancel">Hủy</string>
+    <!-- V7 Core P6: banner ngoại tuyến (Mục 12.2) -->
+    <string name="offline_banner">Đang ngoại tuyến</string>
+    <string name="action_delete">Xóa</string>
+
 </resources>

@@ -6,176 +6,138 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.Toast
+import android.widget.EditText
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.databinding.FragmentCreateTripBinding
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+import vn.udn.ute.tripmate.model.BudgetTier
+import vn.udn.ute.tripmate.model.PaceLevel
+import vn.udn.ute.tripmate.utils.Constants
+import vn.udn.ute.tripmate.utils.showSnackbar
+import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
+/**
+ * Frame 10 Tạo chuyến đi mới (DAC_TA_V7 Mục 6, T-07): transaction ghi trips, tripCodes và thành viên Trưởng nhóm.
+ * Thao tác bắt buộc có mạng (Mục 12.2). Xong thì chọn chuyến mới và sang Thiết lập sở thích AI.
+ */
 class CreateTripFragment : Fragment() {
 
     private var _binding: FragmentCreateTripBinding? = null
     private val binding get() = _binding!!
 
-    private val dinhDangNgay =
-        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    private val factory get() = (requireActivity().application as TripMateApplication).viewModelFactory
+    private val viewModel: TripViewModel by viewModels { factory }
+    private val session: SessionViewModel by activityViewModels { factory }
 
-    private var ngayBatDau: Long = 0L
-    private var ngayKetThuc: Long = 0L
+    private val paceLevels = PaceLevel.entries
+    private val budgetTiers = BudgetTier.entries
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentCreateTripBinding.inflate(
-            inflater,
-            container,
-            false
-        )
+    private var shownDatesError: Int? = null
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentCreateTripBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.spPaceLevel.adapter = spinnerAdapter(paceLevels.map { getString(it.labelRes()) })
+        binding.spPaceLevel.setSelection(paceLevels.indexOf(PaceLevel.BALANCED))
+        binding.spBudgetTier.adapter = spinnerAdapter(budgetTiers.map { getString(it.labelRes()) })
+        binding.spBudgetTier.setSelection(budgetTiers.indexOf(BudgetTier.MODERATE))
 
-        khoiTaoSpinner()
-        langNgheChonNgay()
+        clearErrorOnEdit(binding.edtTripTitle, TripField.TITLE)
+        clearErrorOnEdit(binding.edtDestination, TripField.DESTINATION)
+        clearErrorOnEdit(binding.edtLodgingName, TripField.LODGING)
+        clearErrorOnEdit(binding.edtTotalBudget, TripField.BUDGET)
+        clearErrorOnEdit(binding.edtMemberCount, TripField.MEMBER_COUNT)
 
-        binding.btnSaveTrip.setOnClickListener {
-            kiemTraThongTin()
-        }
-    }
-
-    private fun khoiTaoSpinner() {
-        val danhSachNhipDo = listOf(
-            "Thư giãn",
-            "Cân bằng",
-            "Khám phá"
-        )
-
-        val danhSachNganSach = listOf(
-            "Tiết kiệm",
-            "Trung bình",
-            "Cao cấp"
-        )
-
-        binding.spPaceLevel.adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
-            danhSachNhipDo
-        )
-
-        binding.spBudgetTier.adapter = ArrayAdapter(
-            requireContext(),
-            android.R.layout.simple_spinner_dropdown_item,
-            danhSachNganSach
-        )
-    }
-
-    private fun langNgheChonNgay() {
         binding.btnStartDate.setOnClickListener {
-            hienDatePicker(true)
+            val today = LocalDate.now(ZoneId.of(Constants.TIME_ZONE_ID))
+            showDatePicker(viewModel.form.value.startDate ?: today, minDate = today, onPicked = viewModel::setStartDate)
         }
-
         binding.btnEndDate.setOnClickListener {
-            hienDatePicker(false)
+            val start = viewModel.form.value.startDate ?: LocalDate.now(ZoneId.of(Constants.TIME_ZONE_ID))
+            showDatePicker(viewModel.form.value.endDate ?: start, minDate = start, onPicked = viewModel::setEndDate)
+        }
+        binding.btnSaveTrip.setOnClickListener {
+            viewModel.createTrip(
+                title = binding.edtTripTitle.text.toString(),
+                destination = binding.edtDestination.text.toString(),
+                lodgingName = binding.edtLodgingName.text.toString(),
+                budget = binding.edtTotalBudget.text.toString(),
+                memberCount = binding.edtMemberCount.text.toString(),
+                paceLevel = paceLevels[binding.spPaceLevel.selectedItemPosition],
+                budgetTier = budgetTiers[binding.spBudgetTier.selectedItemPosition]
+            )
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.form.collect(::render) }
+                launch { viewModel.tripEvents.collect(::onEvent) }
+            }
         }
     }
 
-    private fun hienDatePicker(laNgayBatDau: Boolean) {
-        val calendar = Calendar.getInstance()
-
-        if (!laNgayBatDau && ngayBatDau > 0L) {
-            calendar.timeInMillis = ngayBatDau
-        }
-
-        val picker = DatePickerDialog(
-            requireContext(),
-            { _, year, month, day ->
-
-                calendar.set(year, month, day, 0, 0, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-
-                val thoiGian = calendar.timeInMillis
-                val ngayHienThi = dinhDangNgay.format(calendar.time)
-
-                if (laNgayBatDau) {
-                    ngayBatDau = thoiGian
-                    binding.btnStartDate.text = ngayHienThi
-                } else {
-                    ngayKetThuc = thoiGian
-                    binding.btnEndDate.text = ngayHienThi
-                }
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
-
-        if (laNgayBatDau) {
-            picker.datePicker.minDate = System.currentTimeMillis()
-        } else if (ngayBatDau > 0L) {
-            picker.datePicker.minDate = ngayBatDau
-        }
-
-        picker.show()
+    private fun render(state: TripFormState) {
+        binding.btnStartDate.text = state.startDate?.toDisplayDate() ?: getString(R.string.trip_pick_start_date)
+        binding.btnEndDate.text = state.endDate?.toDisplayDate() ?: getString(R.string.trip_pick_end_date)
+        binding.edtTripTitle.error = state.fieldErrors[TripField.TITLE]?.let(::getString)
+        binding.edtDestination.error = state.fieldErrors[TripField.DESTINATION]?.let(::getString)
+        binding.edtLodgingName.error = state.fieldErrors[TripField.LODGING]?.let(::getString)
+        binding.edtTotalBudget.error = state.fieldErrors[TripField.BUDGET]?.let(::getString)
+        binding.edtMemberCount.error = state.fieldErrors[TripField.MEMBER_COUNT]?.let(::getString)
+        // Lỗi ngày không gắn được vào nút: báo bằng Snackbar một lần cho mỗi lỗi mới.
+        val datesError = state.fieldErrors[TripField.DATES]
+        if (datesError != null && datesError != shownDatesError) binding.root.showSnackbar(getString(datesError))
+        shownDatesError = datesError
+        binding.btnSaveTrip.isEnabled = !state.isSaving
     }
 
-    private fun kiemTraThongTin() {
-        val tenChuyenDi = binding.edtTripTitle.text.toString().trim()
-        val diemDen = binding.edtDestination.text.toString().trim()
-        val nganSach = binding.edtTotalBudget.text.toString().toLongOrNull()
-        val soThanhVien = binding.edtMemberCount.text.toString().toIntOrNull()
-
-        if (tenChuyenDi.isBlank()) {
-            binding.edtTripTitle.error = "Vui lòng nhập tên chuyến đi"
-            return
+    private fun onEvent(event: TripEvent) {
+        when (event) {
+            is TripEvent.Created -> {
+                session.selectTrip(event.tripId)
+                // Bỏ màn Tạo khỏi back stack: Back từ Sở thích về Trang chủ, không tạo chuyến lần nữa.
+                requireActivity().supportFragmentManager.popBackStack()
+                openTripScreen(AiPreferenceFragment.newInstance(event.tripId))
+            }
+            is TripEvent.Failure -> binding.root.showSnackbar(getString(event.messageRes))
+            else -> Unit
         }
+    }
 
-        if (diemDen.isBlank()) {
-            binding.edtDestination.error = "Vui lòng nhập điểm đến"
-            return
-        }
+    private fun clearErrorOnEdit(editText: EditText, field: TripField) {
+        editText.doAfterTextChanged { viewModel.clearFieldError(field) }
+    }
 
-        if (nganSach == null || nganSach <= 0L) {
-            binding.edtTotalBudget.error = "Ngân sách không hợp lệ"
-            return
-        }
+    private fun spinnerAdapter(labels: List<String>) =
+        ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, labels)
 
-        if (soThanhVien == null || soThanhVien <= 0) {
-            binding.edtMemberCount.error = "Số thành viên không hợp lệ"
-            return
-        }
-
-        if (ngayBatDau == 0L || ngayKetThuc == 0L) {
-            Toast.makeText(
-                requireContext(),
-                "Vui lòng chọn ngày bắt đầu và kết thúc",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        if (ngayKetThuc < ngayBatDau) {
-            Toast.makeText(
-                requireContext(),
-                "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        Toast.makeText(
+    private fun showDatePicker(initial: LocalDate, minDate: LocalDate, onPicked: (LocalDate) -> Unit) {
+        val zone = ZoneId.of(Constants.TIME_ZONE_ID)
+        DatePickerDialog(
             requireContext(),
-            "Thông tin hợp lệ. Tiếp tục kết nối lưu chuyến đi.",
-            Toast.LENGTH_SHORT
-        ).show()
+            { _, year, month, day -> onPicked(LocalDate.of(year, month + 1, day)) },
+            initial.year, initial.monthValue - 1, initial.dayOfMonth
+        ).apply {
+            datePicker.minDate = minDate.atStartOfDay(zone).toInstant().toEpochMilli()
+        }.show()
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
         _binding = null
+        super.onDestroyView()
     }
 }

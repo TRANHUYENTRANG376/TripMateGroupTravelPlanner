@@ -36,26 +36,7 @@
         android:textColor="#667085"
         android:textSize="15sp" />
 
-    <ProgressBar
-        android:id="@+id/progressGeneratingPercent"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_marginTop="32dp"
-        android:max="100"
-        android:progress="0"
-        android:progressTint="#0F7A63" />
-
-    <TextView
-        android:id="@+id/tvGeneratingPercent"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center"
-        android:text="0%"
-        android:textColor="#0F7A63"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+    <!-- V7: bỏ thanh phần trăm giả lập; Cloud Function không báo tiến độ (DAC_TA_V7 Mục 5.6) -->
 
     <Button
         android:id="@+id/btnViewItinerary"
@@ -63,7 +44,18 @@
         android:layout_height="52dp"
         android:layout_marginTop="28dp"
         android:enabled="false"
-        android:text="Xem lịch trình"
+        android:text="@string/trip_action_view_trip"
         android:textAllCaps="false" />
+
+    <!-- V7 frame 12: trạng thái lỗi có nút Thử lại (T-07) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRetryGenerate"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:minHeight="52dp"
+        android:text="@string/action_retry"
+        android:visibility="gone" />
 
 </LinearLayout>

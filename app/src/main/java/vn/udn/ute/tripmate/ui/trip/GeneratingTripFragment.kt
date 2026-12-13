@@ -4,132 +4,92 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.databinding.FragmentGeneratingTripBinding
-import vn.udn.ute.tripmate.domain.generator.LocalItineraryGenerator
 
+/**
+ * Frame 12 Đang tạo (DAC_TA_V7 Mục 6, Mục 5.6, T-07): gọi Cloud Function generateItinerary rồi ghi activities
+ * bằng một batch. Lỗi hiện trạng thái lỗi có nút Thử lại. Thay bộ tạo lịch trình cục bộ của V6.
+ */
 class GeneratingTripFragment : Fragment() {
 
     private var _binding: FragmentGeneratingTripBinding? = null
     private val binding get() = _binding!!
 
-    private var danhSachChuDe = arrayListOf<String>()
-    private var lichTrinhText = ""
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        parentFragmentManager.setFragmentResultListener(
-            "AI_PREFERENCE_RESULT",
-            this
-        ) { _, ketQua ->
-            danhSachChuDe = ketQua.getStringArrayList(
-                "preferred_topics"
-            ) ?: arrayListOf()
-        }
+    private val viewModel: TripViewModel by viewModels {
+        (requireActivity().application as TripMateApplication).viewModelFactory
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentGeneratingTripBinding.inflate(
-            inflater,
-            container,
-            false
-        )
+    private val tripId: String get() = requireArguments().getString(BUNDLE_TRIP_ID).orEmpty()
+    private val topics: List<String> get() = requireArguments().getStringArrayList(BUNDLE_TOPICS).orEmpty()
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentGeneratingTripBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         binding.btnViewItinerary.setOnClickListener {
-            hienThiKetQua()
+            backToHome()
+            openTripScreen(TripDetailFragment.newInstance(tripId))
         }
+        binding.btnRetryGenerate.setOnClickListener { viewModel.retryGenerate(tripId, topics) }
 
-        taoLichTrinh()
-    }
+        // ViewModel tự bỏ qua nếu đã chạy: xoay màn không gọi Function lần nữa.
+        viewModel.generateItinerary(tripId, topics)
 
-    private fun taoLichTrinh() {
         viewLifecycleOwner.lifecycleScope.launch {
-
-            val cacMoc = listOf(
-                "Đang phân tích sở thích...",
-                "Đang lựa chọn địa điểm...",
-                "Đang sắp xếp lịch trình...",
-                "Đang hoàn thiện kế hoạch..."
-            )
-
-            for (i in cacMoc.indices) {
-                binding.tvGeneratingDescription.text = cacMoc[i]
-
-                val phanTram = (i + 1) * 25
-                binding.progressGeneratingPercent.progress = phanTram
-                binding.tvGeneratingPercent.text = "$phanTram%"
-
-                delay(500)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.generateState.collect(::render)
             }
-
-            val ketQua = LocalItineraryGenerator.taoLichTrinh(
-                soNgay = 3,
-                danhSachChuDe = danhSachChuDe,
-                mucChiPhi = "MODERATE"
-            )
-
-            lichTrinhText = buildString {
-                ketQua.forEach { ngay ->
-                    append("NGÀY ${ngay.ngay}\n")
-
-                    ngay.danhSachHoatDong.forEach { hoatDong ->
-                        append("${hoatDong.buoi}: ")
-                        append("${hoatDong.tenDiaDiem}\n")
-                        append("${hoatDong.moTa}\n\n")
-                    }
-
-                    append("\n")
-                }
-            }
-
-            binding.tvGeneratingTitle.text = "Đã tạo lịch trình!"
-            binding.tvGeneratingDescription.text =
-                "Lịch trình mẫu đã sẵn sàng. Bạn có thể xem kết quả."
-
-            binding.progressGenerating.visibility = View.GONE
-            binding.btnViewItinerary.isEnabled = true
         }
     }
 
-    private fun hienThiKetQua() {
-        val ketQua = Bundle().apply {
-            putString("itinerary_text", lichTrinhText)
-        }
-
-        parentFragmentManager.setFragmentResult(
-            "GENERATED_ITINERARY_RESULT",
-            ketQua
-        )
-
-        val fragment = TripDetailFragment().apply {
-            arguments = ketQua
-        }
-
-        val containerId = (requireView().parent as? ViewGroup)?.id
-
-        if (containerId != null && containerId != View.NO_ID) {
-            parentFragmentManager.beginTransaction()
-                .replace(containerId, fragment)
-                .addToBackStack(null)
-                .commit()
+    private fun render(state: GenerateState?) {
+        val running = state == null || state is GenerateState.Running
+        binding.progressGenerating.isVisible = running
+        binding.btnViewItinerary.isEnabled = state is GenerateState.Done
+        binding.btnRetryGenerate.isVisible = state is GenerateState.Failed
+        when (state) {
+            null, GenerateState.Running -> {
+                binding.tvGeneratingTitle.setText(R.string.trip_generating_title)
+                binding.tvGeneratingDescription.setText(R.string.trip_generating_description)
+            }
+            is GenerateState.Done -> {
+                binding.tvGeneratingTitle.setText(R.string.trip_generate_done_title)
+                binding.tvGeneratingDescription.text =
+                    getString(R.string.trip_generate_done_description, state.activityCount)
+            }
+            is GenerateState.Failed -> {
+                binding.tvGeneratingTitle.setText(R.string.trip_generate_failed_title)
+                binding.tvGeneratingDescription.setText(state.messageRes)
+            }
         }
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
         _binding = null
+        super.onDestroyView()
+    }
+
+    companion object {
+        private const val BUNDLE_TRIP_ID = "BUNDLE_TRIP_ID"
+        private const val BUNDLE_TOPICS = "BUNDLE_TOPICS"
+
+        fun newInstance(tripId: String, topics: List<String>) = GeneratingTripFragment().apply {
+            arguments = Bundle().apply {
+                putString(BUNDLE_TRIP_ID, tripId)
+                putStringArrayList(BUNDLE_TOPICS, ArrayList(topics))
+            }
+        }
     }
 }

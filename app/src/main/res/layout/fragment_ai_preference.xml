@@ -36,80 +36,12 @@
             android:textSize="17sp"
             android:textStyle="bold" />
 
-        <CheckBox
-            android:id="@+id/cbFood"
+        <!-- V7: chủ đề theo enum PlaceCategory (DAC_TA_V7 Mục 2.4); chip tạo trong AiPreferenceFragment -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupTopics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="🍜 Ẩm thực địa phương"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbNature"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🌳 Thiên nhiên và khám phá"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbCulture"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🏛 Văn hóa và lịch sử"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbShopping"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🛍 Mua sắm"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbPhotography"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="📸 Chụp ảnh và check-in"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbAdventure"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🏄 Hoạt động phiêu lưu"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbRelax"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🏖 Nghỉ dưỡng và thư giãn"
-            android:textSize="16sp" />
-
-        <CheckBox
-            android:id="@+id/cbNightlife"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="🌃 Khám phá cuộc sống về đêm"
-            android:textSize="16sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Ghi chú thêm (không bắt buộc)"
-            android:textColor="#344054"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/edtAdditionalPreference"
-            android:layout_width="match_parent"
-            android:layout_height="110dp"
-            android:layout_marginTop="8dp"
-            android:gravity="top"
-            android:hint="Ví dụ: thích quán cà phê đẹp, địa điểm ít đông người..."
-            android:inputType="textMultiLine"
-            android:padding="12dp" />
+            android:layout_marginTop="12dp" />
 
         <Button
             android:id="@+id/btnGenerateTrip"

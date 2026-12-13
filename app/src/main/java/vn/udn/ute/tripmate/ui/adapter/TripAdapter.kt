@@ -5,76 +5,47 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import vn.udn.ute.tripmate.data.local.entity.TripsEntity
+import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.databinding.ItemTripBinding
-import java.text.NumberFormat
-import java.util.Locale
+import vn.udn.ute.tripmate.ui.trip.TripListItem
+import vn.udn.ute.tripmate.ui.trip.labelRes
+import vn.udn.ute.tripmate.utils.toCurrencyVn
 
-class TripAdapter :
-    ListAdapter<TripsEntity, TripAdapter.TripViewHolder>(DIFF_CALLBACK) {
+/** Danh sách chuyến của Trang chủ (frame 09): model miền Trip từ Firestore thay cho TripsEntity của Room. */
+class TripAdapter(
+    private val onTripClick: (TripListItem) -> Unit
+) : ListAdapter<TripListItem, TripAdapter.TripViewHolder>(DIFF_CALLBACK) {
 
     inner class TripViewHolder(
         private val binding: ItemTripBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(trip: TripsEntity) {
+        fun bind(item: TripListItem) {
+            val context = binding.root.context
+            val trip = item.trip
             binding.tvTripTitle.text = trip.title
-            binding.tvTripDestination.text = "📍 ${trip.destination}"
-            binding.tvTripCode.text = "Mã chuyến đi: ${trip.tripCode}"
-
-            val dinhDangTien = NumberFormat.getNumberInstance(
-                Locale("vi", "VN")
-            )
-
-            binding.tvTripBudget.text =
-                "Ngân sách: ${dinhDangTien.format(trip.totalBudget)} VNĐ"
-
-            binding.tvTripStatus.text = when (trip.status.toString()) {
-                "PLANNING" -> "Đang lên kế hoạch"
-                "ONGOING" -> "Đang diễn ra"
-                "COMPLETED" -> "Đã hoàn thành"
-                "CANCELLED" -> "Đã hủy"
-                else -> trip.status.toString()
-            }
+            binding.tvTripDestination.text = context.getString(R.string.trip_item_destination, trip.destination)
+            binding.tvTripCode.text = context.getString(R.string.trip_item_code, trip.tripCode)
+            binding.tvTripBudget.text = context.getString(R.string.trip_item_budget, trip.totalBudget.toCurrencyVn())
+            binding.tvTripStatus.setText(item.status.labelRes())
+            binding.root.setOnClickListener { onTripClick(item) }
         }
     }
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): TripViewHolder {
-        val binding = ItemTripBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return TripViewHolder(binding)
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TripViewHolder =
+        TripViewHolder(ItemTripBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
-    override fun onBindViewHolder(
-        holder: TripViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: TripViewHolder, position: Int) {
         holder.bind(getItem(position))
     }
 
     companion object {
-        private val DIFF_CALLBACK =
-            object : DiffUtil.ItemCallback<TripsEntity>() {
+        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<TripListItem>() {
+            override fun areItemsTheSame(oldItem: TripListItem, newItem: TripListItem): Boolean =
+                oldItem.trip.id == newItem.trip.id
 
-                override fun areItemsTheSame(
-                    oldItem: TripsEntity,
-                    newItem: TripsEntity
-                ): Boolean {
-                    return oldItem.tripId == newItem.tripId
-                }
-
-                override fun areContentsTheSame(
-                    oldItem: TripsEntity,
-                    newItem: TripsEntity
-                ): Boolean {
-                    return oldItem == newItem
-                }
-            }
+            override fun areContentsTheSame(oldItem: TripListItem, newItem: TripListItem): Boolean =
+                oldItem == newItem
+        }
     }
 }

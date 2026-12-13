@@ -34,7 +34,6 @@ constructor(
         val isSelected: Boolean = false
     )
 
-
     var onPinClick: ((MapPin) -> Unit)? = null
 
     private class PinItem(
@@ -131,9 +130,6 @@ constructor(
         applyThemeIfNeeded()
     }
 
-
-
-
     fun setPins(pins: List<MapPin>) {
         val valid =
             pins
@@ -151,13 +147,10 @@ constructor(
         invalidate()
     }
 
-
     fun setSelectedPin(id: Long?) {
         selectedIndex = if (id == null) -1 else items.indexOfFirst { it.pin.id == id }
         invalidate()
     }
-
-
 
     override fun onSizeChanged(
         w: Int,
@@ -168,7 +161,6 @@ constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         layoutPins()
     }
-
 
     private fun layoutPins() {
         if (items.isEmpty() || width <= 0 || height <= 0) return
@@ -204,7 +196,6 @@ constructor(
         val rangeX = (maxLng - minLng) * cosLat
         val rangeY = maxLat - minLat
 
-
         var scale = Double.MAX_VALUE
         if (rangeX > MIN_RANGE) scale = min(scale, availW / rangeX)
         if (rangeY > MIN_RANGE) scale = min(scale, availH / rangeY)
@@ -218,7 +209,6 @@ constructor(
             item.rawX = (centerX + dx * scale).toFloat()
             item.rawY = (centerY + dy * scale).toFloat()
         }
-
 
         for (i in items.indices) {
             val item = items[i]
@@ -237,7 +227,6 @@ constructor(
             }
         }
 
-
         for (item in items) {
             val halfWidth = labelPaint.measureText(item.shortLabel) / 2f + edgeMargin / 2f
             item.labelX =
@@ -249,8 +238,6 @@ constructor(
         val trimmed = label.trim()
         return if (trimmed.length <= maxLabelChars) trimmed else trimmed.substring(0, maxLabelChars - 1).trimEnd() + "…"
     }
-
-
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -296,8 +283,6 @@ constructor(
         }
     }
 
-
-
     private fun applyThemeIfNeeded() {
         val night =
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
@@ -317,8 +302,6 @@ constructor(
         labelPaint.color = if (night) COLOR_TEXT_PRIMARY_DARK else COLOR_TEXT_PRIMARY_LIGHT
         labelHaloPaint.color = if (night) COLOR_SURFACE_DARK else COLOR_SURFACE_LIGHT
     }
-
-
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -348,7 +331,6 @@ constructor(
 
     override fun performClick(): Boolean = super.performClick()
 
-
     private fun findNearestPin(
         touchX: Float,
         touchY: Float
@@ -377,7 +359,6 @@ constructor(
         const val GOLDEN_ANGLE = 2.3999632f
         const val CASING_ALPHA = 210
         const val HALO_ALPHA = 60
-
 
         const val COLOR_PRIMARY_LIGHT = 0xFF0F7A63.toInt()
         const val COLOR_PRIMARY_PRESSED_LIGHT = 0xFF0D6C57.toInt()

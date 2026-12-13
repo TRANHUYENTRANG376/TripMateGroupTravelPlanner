@@ -1,63 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Frame 13 Chi tiết chuyến đi (DAC_TA_V7 Mục 6): trips theo thời gian thực; mở TripHub ở tab Lịch trình. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F6F8FC"
-    android:fillViewport="true">
+    android:background="@color/color_bg_screen">
 
-    <LinearLayout
+    <ScrollView
+        android:id="@+id/scrollTripDetail"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_height="match_parent"
+        android:fillViewport="true">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Lịch trình của bạn"
-            android:textColor="#172B4D"
-            android:textSize="25sp"
-            android:textStyle="bold" />
+            android:orientation="vertical"
+            android:padding="20dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Khám phá chuyến đi theo kế hoạch được đề xuất"
-            android:textColor="#758195"
-            android:textSize="14sp" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipTripStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                app:chipBackgroundColor="@color/color_primary_tint_2" />
 
-        <TextView
-            android:id="@+id/tvItineraryTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Lịch trình 3 ngày"
-            android:textColor="#172B4D"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvTripTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                android:textColor="@color/color_text_primary" />
 
-        <TextView
-            android:id="@+id/tvItineraryContent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="#FFFFFF"
-            android:lineSpacingExtra="8dp"
-            android:padding="18dp"
-            android:text="Nội dung lịch trình sẽ hiển thị tại đây."
-            android:textColor="#344054"
-            android:textSize="15sp" />
+            <TextView
+                android:id="@+id/tvTripDestination"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="@color/color_text_secondary" />
 
-        <Button
-            android:id="@+id/btnEditItinerary"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="24dp"
-            android:backgroundTint="#247A65"
-            android:text="Chỉnh sửa chuyến đi"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF" />
+            <TextView
+                android:id="@+id/tvTripDates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="@color/color_text_body" />
 
-    </LinearLayout>
-</ScrollView>
+            <TextView
+                android:id="@+id/tvTripLodging"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="@color/color_text_body" />
+
+            <TextView
+                android:id="@+id/tvTripMembers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="@color/color_text_body" />
+
+            <TextView
+                android:id="@+id/tvTripBudget"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="@color/color_text_body" />
+
+            <TextView
+                android:id="@+id/tvTripPaceBudget"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="@color/color_text_secondary" />
+
+            <TextView
+                android:id="@+id/tvTripCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="@color/color_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenSchedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:minHeight="52dp"
+                android:text="@string/trip_action_open_schedule" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditTrip"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="52dp"
+                android:text="@string/trip_action_edit"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+
+    <include
+        android:id="@+id/layoutSkeleton"
+        layout="@layout/layout_state_skeleton"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/layoutEmpty"
+        layout="@layout/layout_state_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/layoutError"
+        layout="@layout/layout_state_error"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+</FrameLayout>

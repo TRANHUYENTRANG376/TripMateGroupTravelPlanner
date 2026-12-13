@@ -1,59 +1,422 @@
 package vn.udn.ute.tripmate.ui.trip
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.functions.FirebaseFunctionsException
+import java.time.Clock
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.data.remote.api.WeatherApi
+import vn.udn.ute.tripmate.data.remote.api.WeatherNow
+import vn.udn.ute.tripmate.data.remote.firestore.FirestorePaths
+import vn.udn.ute.tripmate.data.remote.firestore.toStartOfDayTimestampVn
+import vn.udn.ute.tripmate.data.remote.functions.CloudFunctionsClient
+import vn.udn.ute.tripmate.data.repository.AuthRepository
 import vn.udn.ute.tripmate.data.repository.TripRepository
+import vn.udn.ute.tripmate.model.BudgetTier
+import vn.udn.ute.tripmate.model.PaceLevel
+import vn.udn.ute.tripmate.model.Trip
 import vn.udn.ute.tripmate.model.UiState
+import vn.udn.ute.tripmate.utils.Constants
+import vn.udn.ute.tripmate.utils.CrashReporter
+import vn.udn.ute.tripmate.utils.FormValidator
+import vn.udn.ute.tripmate.utils.TripStatus
+import vn.udn.ute.tripmate.utils.effectiveStatus
+import vn.udn.ute.tripmate.utils.toSearchKey
 
-@OptIn(FlowPreview::class)
+/** Một dòng ở danh sách chuyến của Trang chủ: trạng thái hiển thị đã suy ra bằng effectiveStatus (Mục 12.3). */
+data class TripListItem(val trip: Trip, val status: TripStatus)
+
+enum class TripField { TITLE, DESTINATION, LODGING, BUDGET, MEMBER_COUNT, DATES }
+
+/** Dữ liệu form Tạo/Sửa chuyến (frame 10, 14). Ngày giữ trong ViewModel để xoay màn không mất. */
+data class TripFormState(
+    val startDate: LocalDate? = null,
+    val endDate: LocalDate? = null,
+    val isSaving: Boolean = false,
+    val fieldErrors: Map<TripField, Int> = emptyMap()
+)
+
+/** Màn Đang tạo (frame 12): trạng thái lỗi có nút Thử lại (T-07). */
+sealed interface GenerateState {
+    data object Running : GenerateState
+    data class Done(val activityCount: Int) : GenerateState
+    data class Failed(@StringRes val messageRes: Int) : GenerateState
+}
+
+sealed interface TripEvent {
+    data class Created(val tripId: String) : TripEvent
+    data object Saved : TripEvent
+    data object Cancelled : TripEvent
+    data object Deleted : TripEvent
+    /** deleteTrip từ chối vì còn số dư chưa tất toán: hỏi lần hai rồi gọi lại với confirmDataLoss (Mục 12.6). */
+    data object DeleteNeedsConfirmation : TripEvent
+    data class Failure(@StringRes val messageRes: Int) : TripEvent
+}
+
+/**
+ * ViewModel cho 6 màn Trang chủ và Chuyến đi (DAC_TA_V7 Mục 6 frame 09 đến 14, T-07).
+ * Mỗi Fragment có một instance riêng; màn cần một chuyến gọi bind(tripId).
+ */
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class TripViewModel(
+    private val authRepository: AuthRepository,
     private val tripRepository: TripRepository,
-    private val userId: Long
+    private val cloudFunctions: CloudFunctionsClient,
+    private val weatherApi: WeatherApi,
+    private val clock: Clock
 ) : ViewModel() {
 
-    private val searchQuery = MutableStateFlow("")
+    private val events = Channel<TripEvent>(Channel.BUFFERED)
+    val tripEvents: Flow<TripEvent> = events.receiveAsFlow()
 
-    val tripsState = searchQuery
-        .debounce(300)
-        .flatMapLatest { keyword ->
-            if (keyword.isBlank()) {
-                tripRepository.getTripsOfUser(userId)
-            } else {
-                tripRepository.searchTrips(
-                    userId,
-                    keyword.trim()
-                )
-            }
+    // ---------- Trang chủ (frame 09) ----------
+
+    private val searchQuery = MutableStateFlow("")
+    private val reloadTrips = MutableStateFlow(0)
+
+    /** Chuyến của tôi (where memberIds array-contains uid) lọc theo tiền tố, debounce 300ms (T-07). */
+    val tripsState: StateFlow<UiState<List<TripListItem>>> = reloadTrips.flatMapLatest {
+        combine(
+            authRepository.authState().flatMapLatest { uid ->
+                if (uid == null) flowOf(emptyList()) else tripRepository.observeMyTrips(uid)
+            },
+            searchQuery.debounce(Constants.SEARCH_DEBOUNCE_MS).map { it.toSearchKey() }.onStart { emit("") }
+        ) { trips, key ->
+            val today = LocalDate.now(clock)
+            val items = trips
+                .filter { key.isEmpty() || it.matchesPrefix(key) }
+                .map { TripListItem(it, effectiveStatus(it.storedStatus, it.startDate, it.endDate, today)) }
+            if (items.isEmpty()) UiState.Empty else UiState.Success(items)
         }
-        .map { trips ->
-            if (trips.isEmpty()) {
-                UiState.Empty
-            } else {
-                UiState.Success(trips)
-            }
-        }
-        .catch { error ->
-            emit(
-                UiState.Error(
-                    error.message ?: "Không thể tải danh sách chuyến đi"
-                )
-            )
-        }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            UiState.Loading
-        )
+            .catch<UiState<List<TripListItem>>> { emit(UiState.Error(MESSAGE_LOAD_TRIPS_FAILED)) }
+    }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
 
     fun searchTrips(keyword: String) {
         searchQuery.value = keyword
+    }
+
+    /** Nút Thử lại: dựng lại listener danh sách chuyến. */
+    fun retryTrips() {
+        reloadTrips.update { it + 1 }
+    }
+
+    private val weatherTarget = MutableStateFlow<Trip?>(null)
+
+    /** Thời tiết theo tọa độ nơi lưu trú của chuyến đang chọn; chưa có tọa độ (0, 0) thì Empty. */
+    val weatherState: StateFlow<UiState<WeatherNow>> = weatherTarget
+        .flatMapLatest { trip ->
+            if (trip == null || !trip.hasLodgingCoordinates()) {
+                flowOf(UiState.Empty)
+            } else {
+                flow<UiState<WeatherNow>> {
+                    emit(UiState.Loading)
+                    emit(UiState.Success(weatherApi.current(trip.destination.toSearchKey(), trip.lodgingLat, trip.lodgingLng)))
+                }.catch { e ->
+                    CrashReporter.recordNonFatal(e) // Mục 12.8: non-fatal cho lỗi thời tiết
+                    emit(UiState.Error(MESSAGE_WEATHER_FAILED))
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Empty)
+
+    fun showWeatherFor(trip: Trip?) {
+        if (weatherTarget.value != trip) weatherTarget.value = trip
+    }
+
+    fun retryWeather() {
+        val trip = weatherTarget.value
+        weatherTarget.value = null
+        weatherTarget.value = trip
+    }
+
+    // ---------- Một chuyến (frame 11, 12, 13, 14) ----------
+
+    private val tripId = MutableStateFlow<String?>(null)
+    private val reloadTrip = MutableStateFlow(0)
+
+    fun bind(tripId: String) {
+        this.tripId.value = tripId
+    }
+
+    /** Nút Thử lại ở trạng thái lỗi: dựng lại listener của chuyến. */
+    fun retryTrip() {
+        reloadTrip.update { it + 1 }
+    }
+
+    /** Chuyến theo thời gian thực; PERMISSION_DENIED (bị loại) do SessionViewModel xử lý, ở đây hiện lỗi. */
+    val tripState: StateFlow<UiState<TripListItem>> = combine(tripId.filterNotNull(), reloadTrip) { id, _ -> id }
+        .flatMapLatest { id ->
+            tripRepository.observeTrip(id).map<Trip?, UiState<TripListItem>> { trip ->
+                if (trip == null) {
+                    UiState.Empty
+                } else {
+                    UiState.Success(
+                        TripListItem(trip, effectiveStatus(trip.storedStatus, trip.startDate, trip.endDate, LocalDate.now(clock)))
+                    )
+                }
+            }.catch { emit(UiState.Error(MESSAGE_LOAD_TRIP_FAILED)) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
+
+    val currentUid: String? get() = authRepository.currentUid
+
+    // ---------- Form Tạo/Sửa chuyến (frame 10, 14) ----------
+
+    private val _form = MutableStateFlow(TripFormState())
+    val form: StateFlow<TripFormState> = _form.asStateFlow()
+
+    fun setStartDate(date: LocalDate) {
+        _form.update { state ->
+            val end = state.endDate?.takeIf { !it.isBefore(date) }
+            state.copy(startDate = date, endDate = end, fieldErrors = state.fieldErrors - TripField.DATES)
+        }
+    }
+
+    fun setEndDate(date: LocalDate) {
+        _form.update { it.copy(endDate = date, fieldErrors = it.fieldErrors - TripField.DATES) }
+    }
+
+    /** Nạp ngày của chuyến đang sửa vào form một lần. */
+    fun prefillDates(start: LocalDate, end: LocalDate) {
+        if (_form.value.startDate == null) _form.update { it.copy(startDate = start, endDate = end) }
+    }
+
+    fun clearFieldError(field: TripField) {
+        if (field in _form.value.fieldErrors) _form.update { it.copy(fieldErrors = it.fieldErrors - field) }
+    }
+
+    /**
+     * Frame 10: transaction ghi trips, tripCodes và thành viên Trưởng nhóm (TripRepository.createTrip).
+     * lodgingLat/lodgingLng lưu 0.0: đặc tả chưa quy định cách chọn tọa độ.
+     * TODO(Trang): thay khi nhóm chốt cách chọn nơi lưu trú.
+     */
+    fun createTrip(
+        title: String,
+        destination: String,
+        lodgingName: String,
+        budget: String,
+        memberCount: String,
+        paceLevel: PaceLevel,
+        budgetTier: BudgetTier
+    ) {
+        if (_form.value.isSaving) return
+        val state = _form.value
+        val totalBudget = FormValidator.parseAmount(budget)
+        val expectedMembers = memberCount.trim().toIntOrNull() ?: 0
+        val errors = buildMap {
+            if (title.isBlank()) put(TripField.TITLE, R.string.trip_error_title_required)
+            if (destination.isBlank()) put(TripField.DESTINATION, R.string.trip_error_destination_required)
+            if (lodgingName.isBlank()) put(TripField.LODGING, R.string.trip_error_lodging_required)
+            if (totalBudget <= 0L) put(TripField.BUDGET, R.string.trip_error_budget_invalid)
+            if (expectedMembers <= 0) put(TripField.MEMBER_COUNT, R.string.trip_error_member_count_invalid)
+            datesError(state)?.let { put(TripField.DATES, it) }
+        }
+        if (errors.isNotEmpty()) {
+            _form.update { it.copy(fieldErrors = errors) }
+            return
+        }
+        val start = state.startDate ?: return
+        val end = state.endDate ?: return
+        val draft = Trip(
+            id = "", tripCode = "", title = title.trim(), destination = destination.trim(),
+            lodgingName = lodgingName.trim(), lodgingLat = 0.0, lodgingLng = 0.0,
+            expectedMemberCount = expectedMembers, totalBudget = totalBudget,
+            startDate = start, endDate = end, paceLevel = paceLevel, budgetTier = budgetTier,
+            preferredTopics = emptyList(), coverImageUrl = null, storedStatus = TripStatus.PLANNING,
+            createdBy = "", memberIds = emptyList()
+        )
+        _form.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event = runNetwork {
+                val uid = authRepository.currentUid ?: throw IllegalStateException("Chưa đăng nhập")
+                val nickname = withTimeout(Constants.NETWORK_TIMEOUT_MS) {
+                    authRepository.observeUser(uid).first()?.fullName
+                }?.takeIf { it.isNotBlank() } ?: DEFAULT_LEADER_NICKNAME
+                TripEvent.Created(tripRepository.createTrip(draft, nickname))
+            }
+            _form.update { it.copy(isSaving = false) }
+            events.send(event)
+        }
+    }
+
+    /** Frame 14: Trưởng nhóm sửa; không chờ lệnh ghi (Mục 12.2), lỗi phát qua WriteEvents. */
+    fun updateTrip(tripId: String, title: String, destination: String, lodgingName: String, budget: String) {
+        val state = _form.value
+        val totalBudget = FormValidator.parseAmount(budget)
+        val errors = buildMap {
+            if (title.isBlank()) put(TripField.TITLE, R.string.trip_error_title_required)
+            if (destination.isBlank()) put(TripField.DESTINATION, R.string.trip_error_destination_required)
+            if (lodgingName.isBlank()) put(TripField.LODGING, R.string.trip_error_lodging_required)
+            if (totalBudget <= 0L) put(TripField.BUDGET, R.string.trip_error_budget_invalid)
+            datesError(state)?.let { put(TripField.DATES, it) }
+        }
+        if (errors.isNotEmpty()) {
+            _form.update { it.copy(fieldErrors = errors) }
+            return
+        }
+        val start = state.startDate ?: return
+        val end = state.endDate ?: return
+        tripRepository.updateTrip(
+            tripId,
+            mapOf(
+                "title" to title.trim(),
+                FirestorePaths.FIELD_DESTINATION to destination.trim(),
+                "lodgingName" to lodgingName.trim(),
+                "totalBudget" to totalBudget,
+                FirestorePaths.FIELD_START_DATE to start.toStartOfDayTimestampVn(),
+                "endDate" to end.toStartOfDayTimestampVn()
+            )
+        )
+        events.trySend(TripEvent.Saved)
+    }
+
+    /** Soft Delete: status = CANCELLED (Mục 5.3). */
+    fun cancelTrip(tripId: String) {
+        tripRepository.cancelTrip(tripId)
+        events.trySend(TripEvent.Cancelled)
+    }
+
+    /** Hard Delete qua Cloud Function deleteTrip; lần đầu confirmDataLoss = false (Mục 12.6). */
+    fun deleteTrip(tripId: String, confirmDataLoss: Boolean) {
+        if (_form.value.isSaving) return
+        _form.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val event = try {
+                cloudFunctions.deleteTrip(tripId, confirmDataLoss)
+                TripEvent.Deleted
+            } catch (e: FirebaseFunctionsException) {
+                if (e.code == FirebaseFunctionsException.Code.FAILED_PRECONDITION && !confirmDataLoss) {
+                    TripEvent.DeleteNeedsConfirmation
+                } else {
+                    TripEvent.Failure(e.toMessageRes())
+                }
+            } catch (e: TimeoutCancellationException) {
+                TripEvent.Failure(R.string.error_network_required)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                TripEvent.Failure(e.toMessageRes())
+            }
+            _form.update { it.copy(isSaving = false) }
+            events.send(event)
+        }
+    }
+
+    // ---------- Sở thích và Đang tạo (frame 11, 12) ----------
+
+    /** Frame 11: lưu chủ đề vào trips.preferredTopics (Trưởng nhóm), không chờ lệnh ghi. */
+    fun savePreferredTopics(tripId: String, topics: List<String>) {
+        tripRepository.updateTrip(tripId, mapOf("preferredTopics" to topics))
+    }
+
+    private val _generateState = MutableStateFlow<GenerateState?>(null)
+    val generateState: StateFlow<GenerateState?> = _generateState.asStateFlow()
+
+    /**
+     * Frame 12: gọi generateItinerary rồi ghi activities bằng một batch (TripRepository).
+     * Chỉ chạy một lần cho mỗi ViewModel (xoay màn không gọi lại); Thử lại gọi lần nữa sau khi lỗi.
+     */
+    fun generateItinerary(tripId: String, topics: List<String>) {
+        if (_generateState.value is GenerateState.Running || _generateState.value is GenerateState.Done) return
+        _generateState.value = GenerateState.Running
+        viewModelScope.launch {
+            _generateState.value = try {
+                val trip = withTimeout(Constants.NETWORK_TIMEOUT_MS) {
+                    tripRepository.observeTrip(tripId).first()
+                } ?: throw IllegalStateException("Không tìm thấy chuyến đi")
+                val items = cloudFunctions.generateItinerary(
+                    tripId, trip.paceLevel.name, trip.budgetTier.name, topics
+                )
+                val saved = tripRepository.saveGeneratedActivities(tripId, items)
+                if (saved == 0) GenerateState.Failed(R.string.trip_generate_empty) else GenerateState.Done(saved)
+            } catch (e: TimeoutCancellationException) {
+                GenerateState.Failed(R.string.error_network_required)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                GenerateState.Failed(e.toMessageRes())
+            }
+        }
+    }
+
+    fun retryGenerate(tripId: String, topics: List<String>) {
+        if (_generateState.value is GenerateState.Failed) {
+            _generateState.value = null
+            generateItinerary(tripId, topics)
+        }
+    }
+
+    // ---------- Tiện ích ----------
+
+    private fun datesError(state: TripFormState): Int? = when {
+        state.startDate == null || state.endDate == null -> R.string.trip_error_dates_required
+        state.endDate.isBefore(state.startDate) -> R.string.trip_error_dates_order
+        else -> null
+    }
+
+    private suspend fun runNetwork(block: suspend () -> TripEvent): TripEvent = try {
+        block()
+    } catch (e: TimeoutCancellationException) {
+        TripEvent.Failure(R.string.error_network_required)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        TripEvent.Failure(e.toMessageRes())
+    }
+
+    @StringRes
+    private fun Exception.toMessageRes(): Int = when {
+        this is FirebaseNetworkException -> R.string.error_network_required
+        this is FirebaseFunctionsException && code == FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED ->
+            R.string.trip_error_quota_exceeded
+        this is FirebaseFunctionsException && code == FirebaseFunctionsException.Code.PERMISSION_DENIED ->
+            R.string.trip_error_leader_only
+        this is FirebaseFunctionsException && code == FirebaseFunctionsException.Code.UNAVAILABLE ->
+            R.string.error_network_required
+        else -> R.string.trip_error_generic
+    }
+
+    private fun Trip.matchesPrefix(key: String): Boolean =
+        listOf(title, destination).any { text ->
+            val searchKey = text.toSearchKey()
+            searchKey.startsWith(key) || searchKey.split(' ').any { it.startsWith(key) }
+        }
+
+    private fun Trip.hasLodgingCoordinates(): Boolean = lodgingLat != 0.0 || lodgingLng != 0.0
+
+    private companion object {
+        const val DEFAULT_LEADER_NICKNAME = "Trưởng nhóm"
+        const val MESSAGE_LOAD_TRIPS_FAILED = "Không tải được danh sách chuyến đi"
+        const val MESSAGE_LOAD_TRIP_FAILED = "Không tải được chuyến đi"
+        const val MESSAGE_WEATHER_FAILED = "Không tải được thời tiết"
     }
 }

@@ -1,158 +1,146 @@
 package vn.udn.ute.tripmate.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Job
+import com.google.android.gms.maps.model.LatLng
+import java.time.Clock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.launch
-import vn.udn.ute.tripmate.data.local.DatabaseProvider
-import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
-import vn.udn.ute.tripmate.data.local.entity.TripActivitiesEntity
-import vn.udn.ute.tripmate.data.local.repository.PlaceRepository
-import vn.udn.ute.tripmate.data.local.repository.RouteSummary
-import vn.udn.ute.tripmate.ui.view.StaticMapPinView
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
+import vn.udn.ute.tripmate.data.remote.RoutesApi
+import vn.udn.ute.tripmate.data.repository.ScheduleRepository
+import vn.udn.ute.tripmate.model.Activity
+import vn.udn.ute.tripmate.model.UiState
+import vn.udn.ute.tripmate.utils.Constants
+import vn.udn.ute.tripmate.utils.CrashReporter
 
-data class MapStopItem(
-    val activity: TripActivitiesEntity,
-    val place: PlacesEntity?,
-    val lat: Double?,
-    val lng: Double?
-) {
-    val hasValidCoordinates: Boolean
-        get() =
-            lat != null &&
-                lng != null &&
-                lat.isFinite() &&
-                lng.isFinite() &&
-                lat in -90.0..90.0 &&
-                lng in -180.0..180.0 &&
-                !(lat == 0.0 && lng == 0.0)
-}
+data class DayRoute(
+    val stops: List<Activity>,
+    val polyline: List<LatLng>,
+    val distanceKm: Double,
+    val durationMin: Int,
+    val isFallback: Boolean
+)
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModel(
-    private val placeRepository: PlaceRepository
+    private val scheduleRepository: ScheduleRepository,
+    private val routesApi: RoutesApi,
+    private val clock: Clock
 ) : ViewModel() {
 
-    private val _selectedDayIndex = MutableStateFlow(1)
-    val selectedDayIndex: StateFlow<Int> = _selectedDayIndex.asStateFlow()
+    private val tripId = MutableStateFlow<String?>(null)
+    private val _selectedDay = MutableStateFlow(1)
+    val selectedDay: StateFlow<Int> = _selectedDay.asStateFlow()
 
-    private val _stops = MutableStateFlow<List<MapStopItem>>(emptyList())
-    val stops: StateFlow<List<MapStopItem>> = _stops.asStateFlow()
+    private val _selectedStopId = MutableStateFlow<String?>(null)
+    val selectedStopId: StateFlow<String?> = _selectedStopId.asStateFlow()
 
-    private val _mapPins = MutableStateFlow<List<StaticMapPinView.MapPin>>(emptyList())
-    val mapPins: StateFlow<List<StaticMapPinView.MapPin>> = _mapPins.asStateFlow()
+    private val routeCache = HashMap<String, CachedRoute>()
 
-    private val _routeSummary = MutableStateFlow(RouteSummary(0.0, 0, 0))
-    val routeSummary: StateFlow<RouteSummary> = _routeSummary.asStateFlow()
+    fun bind(tripId: String?) {
+        this.tripId.value = tripId
+    }
 
-    private val _selectedPinActivity = MutableStateFlow<MapStopItem?>(null)
-    val selectedPinActivity: StateFlow<MapStopItem?> = _selectedPinActivity.asStateFlow()
+    fun selectDay(dayIndex: Int) {
+        if (dayIndex >= 1) {
+            _selectedDay.value = dayIndex
+            _selectedStopId.value = null
+        }
+    }
 
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    fun selectStop(activityId: String?) {
+        _selectedStopId.value = activityId
+    }
 
-    private var routeJob: Job? = null
-
-    fun observeDayRoute(
-        tripId: Long,
-        dayIndex: Int
-    ) {
-        if (tripId <= 0L || dayIndex <= 0) return
-        _selectedDayIndex.value = dayIndex
-        routeJob?.cancel()
-        routeJob =
-            viewModelScope.launch {
-                placeRepository
-                    .observeActivitiesByDay(tripId, dayIndex)
-                    .catch { _errorMessage.value = it.message ?: DEFAULT_ERROR }
-                    .collect { activities ->
-                        val resolvedStops =
-                            activities.map { activity ->
-                                val place = activity.placeId?.let { placeRepository.getPlaceById(it) }
-                                MapStopItem(
-                                    activity = activity,
-                                    place = place,
-                                    lat = place?.latitude,
-                                    lng = place?.longitude
-                                )
-                            }
-                        _stops.value = resolvedStops
-                        _routeSummary.value = placeRepository.getRouteSummaryForDay(tripId, dayIndex)
-
-                        val currentSelectedId = _selectedPinActivity.value?.activity?.activityId
-                        val nextSelected =
-                            resolvedStops.firstOrNull { it.activity.activityId == currentSelectedId }
-                                ?: resolvedStops.firstOrNull { it.hasValidCoordinates }
-                                ?: resolvedStops.firstOrNull()
-                        _selectedPinActivity.value = nextSelected
-                        _mapPins.value = buildPins(resolvedStops, nextSelected?.activity?.activityId)
-                    }
+    val route: StateFlow<UiState<DayRoute>> =
+        combine(tripId, _selectedDay) { trip, day -> trip to day }
+            .flatMapLatest { (trip, day) ->
+                if (trip == null) {
+                    flowOf(UiState.Empty)
+                } else {
+                    scheduleRepository.observeDay(trip, day)
+                        .map { list -> list.filter { it.hasValidCoordinates() }.sortedBy { it.orderIndex } }
+                        .distinctUntilChangedBy { stops -> stops.map { StopKey(it.id, it.orderIndex, it.lat, it.lng) } }
+                        .mapLatest<List<Activity>, UiState<DayRoute>> { stops ->
+                            if (stops.isEmpty()) UiState.Empty else UiState.Success(buildRoute(stops))
+                        }
+                        .catch { emit(UiState.Error(it.message ?: DEFAULT_ERROR)) }
+                }
             }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
+
+    private suspend fun buildRoute(stops: List<Activity>): DayRoute {
+        val points = stops.map { LatLng(it.lat, it.lng) }
+        if (points.size < 2) return fallbackRoute(stops, points)
+
+        val key = cacheKey(points, TRAVEL_MODE)
+        routeCache[key]?.takeIf { clock.millis() - it.savedAtMillis < CACHE_TTL_MS }?.let { return it.route.copy(stops = stops) }
+
+        return try {
+            val legs = points.windowedForRoutes().map { routesApi.compute(it) }
+            val result = DayRoute(
+                stops = stops,
+                polyline = legs.flatMapIndexed { i, leg -> if (i == 0) leg.polyline else leg.polyline.drop(1) },
+                distanceKm = legs.sumOf { it.distanceMeters } / METERS_PER_KM,
+                durationMin = legs.sumOf { it.durationSeconds } / SECONDS_PER_MIN,
+                isFallback = false
+            )
+            routeCache[key] = CachedRoute(result, clock.millis())
+            result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CrashReporter.recordNonFatal(e)
+            fallbackRoute(stops, points)
+        }
     }
 
-    fun selectDay(
-        tripId: Long,
-        dayIndex: Int
-    ) {
-        _selectedPinActivity.value = null
-        observeDayRoute(tripId, dayIndex)
-    }
+    private data class CachedRoute(val route: DayRoute, val savedAtMillis: Long)
+    private data class StopKey(val id: String, val orderIndex: Int, val lat: Double, val lng: Double)
 
-    fun selectPin(activityId: Long?) {
-        val currentStops = _stops.value
-        val matched =
-            if (activityId == null) {
-                currentStops.firstOrNull { it.hasValidCoordinates } ?: currentStops.firstOrNull()
-            } else {
-                currentStops.firstOrNull { it.activity.activityId == activityId }
-            }
-        _selectedPinActivity.value = matched
-        _mapPins.value = buildPins(currentStops, matched?.activity?.activityId)
-    }
+    companion object {
+        private const val TRAVEL_MODE = "DRIVE"
+        private const val CACHE_TTL_MS = 24L * 60 * 60 * 1000
+        private const val METERS_PER_KM = 1000.0
+        private const val SECONDS_PER_MIN = 60
+        private const val MAX_POINTS_PER_CALL = 27
+        private const val DEFAULT_ERROR = "Không tải được lộ trình"
 
-    fun consumeError() {
-        _errorMessage.value = null
-    }
+        internal fun Activity.hasValidCoordinates(): Boolean =
+            lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0 && !(lat == 0.0 && lng == 0.0)
 
-    private fun buildPins(
-        stops: List<MapStopItem>,
-        selectedActivityId: Long?
-    ): List<StaticMapPinView.MapPin> =
-        stops.mapNotNull { stop ->
-            if (!stop.hasValidCoordinates) return@mapNotNull null
-            StaticMapPinView.MapPin(
-                id = stop.activity.activityId,
-                orderIndex = stop.activity.orderIndex,
-                label = stop.activity.title,
-                lat = stop.lat!!,
-                lng = stop.lng!!,
-                isSelected = stop.activity.activityId == selectedActivityId
+        internal fun fallbackRoute(stops: List<Activity>, points: List<LatLng>): DayRoute {
+            val legs = stops.filter { it.orderIndex > 1 }
+            return DayRoute(
+                stops = stops,
+                polyline = points,
+                distanceKm = legs.sumOf { it.distanceFromPrevKm },
+                durationMin = legs.sumOf { it.travelFromPrevMin },
+                isFallback = true
             )
         }
 
-    class Factory(
-        private val placeRepository: PlaceRepository
-    ) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            require(modelClass.isAssignableFrom(MapViewModel::class.java)) {
-                "Unknown ViewModel class: ${modelClass.name}"
+        internal fun List<LatLng>.windowedForRoutes(): List<List<LatLng>> =
+            if (size <= MAX_POINTS_PER_CALL) {
+                listOf(this)
+            } else {
+                windowed(MAX_POINTS_PER_CALL, MAX_POINTS_PER_CALL - 1, partialWindows = true).filter { it.size >= 2 }
             }
-            return MapViewModel(placeRepository) as T
-        }
-    }
 
-    companion object {
-        private const val DEFAULT_ERROR = "Không thể tải lộ trình ngày"
-
-        fun factory(context: Context): ViewModelProvider.Factory {
-            val database = DatabaseProvider.getDatabase(context.applicationContext)
-            return Factory(PlaceRepository(database))
-        }
+        internal fun cacheKey(points: List<LatLng>, mode: String): String =
+            (points.joinToString("|") { "%.6f,%.6f".format(java.util.Locale.ROOT, it.latitude, it.longitude) } + "#" + mode)
+                .hashCode().toString()
     }
 }

@@ -212,4 +212,16 @@
         app:layout_constraintStart_toStartOf="@id/rvTrips"
         app:layout_constraintEnd_toEndOf="@id/rvTrips" />
 
+    <!-- Lỗi tải danh sách chuyến: thông báo + nút Thử lại (CLAUDE.md quy tắc 2) -->
+    <include
+        android:id="@+id/layoutError"
+        layout="@layout/layout_state_error"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="@id/rvTrips"
+        app:layout_constraintBottom_toBottomOf="@id/rvTrips"
+        app:layout_constraintStart_toStartOf="@id/rvTrips"
+        app:layout_constraintEnd_toEndOf="@id/rvTrips" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

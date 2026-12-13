@@ -1,4 +1,4 @@
-package vn.udn.ute.tripmate.data.repository
+package vn.udn.ute.tripmate.data.local.repository
 
 import android.content.Context
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +16,6 @@ import vn.udn.ute.tripmate.utils.AlarmTime
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
-
 
 class PrepRepository(
     context: Context,
@@ -87,7 +86,6 @@ class PrepRepository(
         val activityByDay = listOfNotNull(activity).associateBy { it.dayIndex }
         return applySync(trip, userId, listOfNotNull(existing), activityByDay, config) > 0
     }
-
 
     private suspend fun applySync(
         trip: TripsEntity,
@@ -201,7 +199,6 @@ class PrepRepository(
         }
     }
 
-
     private fun TripsEntity.startLocalDate(): LocalDate =
         Instant.ofEpochMilli(startDate).atZone(clock.zone).toLocalDate()
 
@@ -231,7 +228,6 @@ class PrepRepository(
 
     companion object {
         private const val MINUTES_PER_DAY = 24 * 60
-
 
         fun startOfDayMillis(millis: Long): Long =
             Instant.ofEpochMilli(millis).atZone(AlarmTime.VN_ZONE).toLocalDate()

@@ -1,8 +1,22 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.TripMate" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <!-- V7 (DAC_TA_V7 Mục 2.2): màu lấy từ colors.xml / values-night/colors.xml -->
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorOnPrimary">@color/color_text_on_primary</item>
+        <item name="colorPrimaryContainer">@color/color_primary_tint</item>
+        <item name="colorOnPrimaryContainer">@color/color_text_primary</item>
+        <item name="colorSecondary">@color/color_primary_soft</item>
+        <item name="colorSecondaryContainer">@color/color_primary_tint_2</item>
+        <item name="colorOnSecondaryContainer">@color/color_text_primary</item>
+        <item name="android:colorBackground">@color/color_bg_screen</item>
+        <item name="colorOnBackground">@color/color_text_primary</item>
+        <item name="colorSurface">@color/color_bg_surface</item>
+        <item name="colorOnSurface">@color/color_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/color_text_secondary</item>
+        <item name="colorOutline">@color/color_divider</item>
+        <item name="colorOutlineVariant">@color/color_divider</item>
+        <item name="colorError">@color/color_error_danger</item>
     </style>
 
     <style name="Theme.TripMate" parent="Base.Theme.TripMate" />

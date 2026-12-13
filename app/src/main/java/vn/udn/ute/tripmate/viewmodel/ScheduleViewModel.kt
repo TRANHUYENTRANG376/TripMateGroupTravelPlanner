@@ -1,319 +1,217 @@
 package vn.udn.ute.tripmate.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.launch
-import vn.udn.ute.tripmate.data.local.DatabaseProvider
-import vn.udn.ute.tripmate.data.local.entity.PlaceReviewsEntity
-import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
-import vn.udn.ute.tripmate.data.local.entity.TripActivitiesEntity
-import vn.udn.ute.tripmate.data.local.repository.PlaceRepository
-import vn.udn.ute.tripmate.ui.adapter.FavoritePlaceItem
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+import vn.udn.ute.tripmate.data.remote.firestore.UiEvent
+import vn.udn.ute.tripmate.data.remote.firestore.WriteEvents
+import vn.udn.ute.tripmate.data.repository.NewActivity
+import vn.udn.ute.tripmate.data.repository.PlaceRepository
+import vn.udn.ute.tripmate.data.repository.ScheduleRepository
+import vn.udn.ute.tripmate.model.Activity
+import vn.udn.ute.tripmate.model.Place
+import vn.udn.ute.tripmate.model.PlaceCategory
+import vn.udn.ute.tripmate.model.PlaceReview
+import vn.udn.ute.tripmate.model.UiState
+import vn.udn.ute.tripmate.utils.Constants
 
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class ScheduleViewModel(
+    private val scheduleRepository: ScheduleRepository,
     private val placeRepository: PlaceRepository
 ) : ViewModel() {
 
-    private val _selectedDayIndex = MutableStateFlow(1)
-    val selectedDayIndex: StateFlow<Int> = _selectedDayIndex.asStateFlow()
+    private val tripId = MutableStateFlow<String?>(null)
+    private val _selectedDay = MutableStateFlow(1)
+    val selectedDay: StateFlow<Int> = _selectedDay.asStateFlow()
 
-    private val _activities = MutableStateFlow<List<TripActivitiesEntity>>(emptyList())
-    val activities: StateFlow<List<TripActivitiesEntity>> = _activities.asStateFlow()
+    private val _messages = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
+    val events: Flow<UiEvent> = merge(WriteEvents.events, _messages.asSharedFlow())
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    private var lastDeleted: Activity? = null
 
-    private val _selectedCategory = MutableStateFlow<String?>(null)
-    val selectedCategory: StateFlow<String?> = _selectedCategory.asStateFlow()
+    fun bind(tripId: String?) {
+        this.tripId.value = tripId
+    }
 
-    private val _places = MutableStateFlow<List<PlacesEntity>>(emptyList())
-    val places: StateFlow<List<PlacesEntity>> = _places.asStateFlow()
+    fun selectDay(dayIndex: Int) {
+        if (dayIndex >= 1) _selectedDay.value = dayIndex
+    }
 
-    private val _selectedPlace = MutableStateFlow<PlacesEntity?>(null)
-    val selectedPlace: StateFlow<PlacesEntity?> = _selectedPlace.asStateFlow()
-
-    private val _reviews = MutableStateFlow<List<PlaceReviewsEntity>>(emptyList())
-    val reviews: StateFlow<List<PlaceReviewsEntity>> = _reviews.asStateFlow()
-
-    private val _favoritePlaces = MutableStateFlow<List<FavoritePlaceItem>>(emptyList())
-    val favoritePlaces: StateFlow<List<FavoritePlaceItem>> = _favoritePlaces.asStateFlow()
-
-    private val _isSubmitting = MutableStateFlow(false)
-    val isSubmitting: StateFlow<Boolean> = _isSubmitting.asStateFlow()
-
-    private val _toastMessage = MutableStateFlow<String?>(null)
-    val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
-
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
-
-    private var activitiesJob: Job? = null
-    private var placeDetailJob: Job? = null
-    private var reviewsJob: Job? = null
-    private var favoritesJob: Job? = null
-
-    init {
-        viewModelScope.launch {
-            combine(_searchQuery.debounce(SEARCH_DEBOUNCE_MS), _selectedCategory) { query, category ->
-                query to category
-            }
-                .flatMapLatest { (query, category) ->
-                    placeRepository.searchPlaces(query, category)
+    val dayActivities: StateFlow<UiState<List<Activity>>> =
+        combine(tripId, _selectedDay) { trip, day -> trip to day }
+            .flatMapLatest { (trip, day) ->
+                if (trip == null) {
+                    flowOf(UiState.Empty)
+                } else {
+                    scheduleRepository.observeDay(trip, day)
+                        .map<List<Activity>, UiState<List<Activity>>> { if (it.isEmpty()) UiState.Empty else UiState.Success(it) }
+                        .catch { emit(UiState.Error(it.message ?: DEFAULT_ERROR)) }
                 }
-                .catch { _errorMessage.value = it.message ?: DEFAULT_ERROR }
-                .collect { _places.value = it }
-        }
-    }
-
-    fun observeDaySchedule(
-        tripId: Long,
-        dayIndex: Int
-    ) {
-        if (tripId <= 0L || dayIndex <= 0) return
-        _selectedDayIndex.value = dayIndex
-        activitiesJob?.cancel()
-        activitiesJob =
-            viewModelScope.launch {
-                placeRepository
-                    .observeActivitiesByDay(tripId, dayIndex)
-                    .catch { _errorMessage.value = it.message ?: DEFAULT_ERROR }
-                    .collect { _activities.value = it }
             }
-    }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
 
-    fun selectDay(
-        tripId: Long,
-        dayIndex: Int
-    ) {
-        observeDaySchedule(tripId, dayIndex)
-    }
-
-    fun updateSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
-
-    fun selectCategory(category: String?) {
-        _selectedCategory.value = category?.trim()?.takeIf { it.isNotEmpty() }
-    }
-
-    fun observePlaceReviews(placeId: Long) {
-        if (placeId <= 0L) return
-        placeDetailJob?.cancel()
-        placeDetailJob =
-            viewModelScope.launch {
-                placeRepository
-                    .observePlaceById(placeId)
-                    .catch { _errorMessage.value = it.message ?: DEFAULT_ERROR }
-                    .collect { _selectedPlace.value = it }
-            }
-
-        reviewsJob?.cancel()
-        reviewsJob =
-            viewModelScope.launch {
-                placeRepository
-                    .observeReviewsByPlace(placeId)
-                    .catch { _errorMessage.value = it.message ?: DEFAULT_ERROR }
-                    .collect { _reviews.value = it }
-            }
-    }
-
-    fun observeFavoritePlaces(userId: Long) {
-        if (userId <= 0L) return
-        favoritesJob?.cancel()
-        favoritesJob =
-            viewModelScope.launch {
-                placeRepository
-                    .observeFavoritePlaces(userId)
-                    .catch { _errorMessage.value = it.message ?: DEFAULT_ERROR }
-                    .collect { placesList ->
-                        _favoritePlaces.value =
-                            placesList.map { place ->
-                                FavoritePlaceItem(place = place, isFavorite = true)
-                            }
-                    }
-            }
-    }
-
-    fun addActivity(activity: TripActivitiesEntity) {
-        launchSafe {
-            placeRepository.addActivity(activity)
-            _toastMessage.value = "Đã thêm hoạt động vào Ngày ${activity.dayIndex}"
-        }
-    }
-
-    fun addPlaceToSelectedDay(
-        tripId: Long,
-        placeId: Long
-    ) {
-        val targetDay = _selectedDayIndex.value
-        launchSafe {
-            val place =
-                placeRepository.getPlaceById(placeId) ?: run {
-                    _errorMessage.value = "Không tìm thấy địa điểm đã chọn"
-                    return@launchSafe
-                }
-            val currentList = _activities.value
-            val lastEndMin = currentList.maxOfOrNull { it.endTimeMin }
-            val startMin = ((lastEndMin ?: DEFAULT_START_MIN) + if (lastEndMin != null) DEFAULT_GAP_MIN else 0).coerceAtMost(MAX_START_MIN)
-            val duration = place.suggestedDurationMin.coerceAtLeast(30)
-            val endMin = (startMin + duration).coerceAtMost(MAX_DAY_MINUTE)
-            val nextOrder = (currentList.maxOfOrNull { it.orderIndex } ?: 0) + 1
-            placeRepository.addActivity(
-                TripActivitiesEntity(
-                    tripId = tripId,
-                    placeId = place.placeId,
-                    dayIndex = targetDay,
-                    orderIndex = nextOrder,
-                    title = place.name,
-                    category = place.category,
-                    location = place.address,
-                    startTimeMin = startMin,
-                    endTimeMin = endMin,
-                    costEstimate = place.ticketPrice,
-                    note = place.highlightsNote.takeIf { it.isNotBlank() },
-                    status = PlaceRepository.STATUS_PENDING,
-                    updatedAt = System.currentTimeMillis()
+    fun addPlaceToSelectedDay(place: Place, startTimeMin: Int, endTimeMin: Int): String? {
+        val trip = tripId.value ?: return null
+        val nextOrder = ((dayActivities.value as? UiState.Success)?.data?.maxOfOrNull { it.orderIndex } ?: 0) + 1
+        return runSafely {
+            scheduleRepository.addActivity(
+                trip,
+                NewActivity(
+                    dayIndex = _selectedDay.value, orderIndex = nextOrder, placeId = place.id, title = place.name,
+                    category = place.category.name, location = place.address,
+                    lat = place.latitude, lng = place.longitude,
+                    startTimeMin = startTimeMin, endTimeMin = endTimeMin,
+                    costEstimate = place.ticketPrice
                 )
             )
-            _toastMessage.value = "Đã thêm ${place.name} vào Ngày $targetDay"
         }
     }
 
-    fun updateActivity(activity: TripActivitiesEntity) {
-        launchSafe {
-            placeRepository.updateActivity(activity)
-            _toastMessage.value = "Đã cập nhật hoạt động"
-        }
+    fun updateActivityTime(activity: Activity, startTimeMin: Int, endTimeMin: Int) {
+        val trip = tripId.value ?: return
+        runSafely { scheduleRepository.updateActivityTime(trip, activity, startTimeMin, endTimeMin) }
     }
 
-    fun deleteActivity(activityId: Long) {
-        launchSafe {
-            placeRepository.deleteActivity(activityId)
-            _toastMessage.value = "Đã xóa hoạt động"
-        }
+    fun setActivityStatus(activity: Activity, status: String) {
+        val trip = tripId.value ?: return
+        runSafely { scheduleRepository.updateActivityStatus(trip, activity.id, status) }
     }
 
-    fun toggleActivityCompleted(activityId: Long) {
-        launchSafe {
-            placeRepository.toggleActivityCompleted(activityId)
-        }
+    fun toggleCompleted(activity: Activity) =
+        setActivityStatus(activity, if (activity.status == STATUS_COMPLETED) STATUS_PENDING else STATUS_COMPLETED)
+
+    fun deleteActivity(activity: Activity) {
+        val trip = tripId.value ?: return
+        lastDeleted = activity
+        runSafely { scheduleRepository.deleteActivity(trip, activity) }
     }
 
-    fun toggleFavorite(
-        userId: Long,
-        placeId: Long
-    ) {
-        launchSafe {
-            val isNowFavorite = placeRepository.toggleFavorite(userId, placeId)
-            _toastMessage.value =
-                if (isNowFavorite) {
-                    "Đã lưu vào địa điểm yêu thích"
-                } else {
-                    "Đã bỏ khỏi địa điểm yêu thích"
-                }
-        }
+    fun undoDelete() {
+        val trip = tripId.value ?: return
+        val activity = lastDeleted ?: return
+        lastDeleted = null
+        runSafely { scheduleRepository.restoreActivity(trip, activity) }
     }
 
-    fun addReview(
-        placeId: Long,
-        userId: Long,
-        rating: Int,
-        comment: String,
-        highlightTags: String = ""
-    ) {
-        if (rating !in MIN_RATING..MAX_RATING) {
-            _errorMessage.value = "Vui lòng chọn từ 1 đến 5 sao"
-            return
+    fun reorderSelectedDay(orderedIds: List<String>) {
+        val trip = tripId.value ?: return
+        runSafely { scheduleRepository.reorderDay(trip, _selectedDay.value, orderedIds) }
+    }
+
+    private val searchQuery = MutableStateFlow("")
+    private val searchCategory = MutableStateFlow<PlaceCategory?>(null)
+    private val searchDestination = MutableStateFlow<String?>(null)
+
+    fun updateSearchQuery(query: String) {
+        searchQuery.value = query
+    }
+
+    fun selectCategory(category: PlaceCategory?) {
+        searchCategory.value = category
+    }
+
+    fun setSearchDestination(destination: String?) {
+        searchDestination.value = destination
+    }
+
+    val searchResults: StateFlow<UiState<List<Place>>> =
+        combine(searchQuery.debounce(Constants.SEARCH_DEBOUNCE_MS), searchCategory, searchDestination) { q, c, d ->
+            Triple(q, c, d)
         }
-        val cleanComment = comment.trim()
-        if (cleanComment.isEmpty()) {
-            _errorMessage.value = "Vui lòng nhập nhận xét của bạn"
-            return
-        }
-        if (_isSubmitting.value) return
-        _isSubmitting.value = true
-        viewModelScope.launch {
-            try {
-                placeRepository.addReview(
-                    placeId = placeId,
-                    userId = userId,
-                    rating = rating,
-                    comment = cleanComment,
-                    highlightTags = highlightTags.trim()
+            .mapLatest { (q, c, d) ->
+                runCatching { placeRepository.searchPlaces(q, d, c) }.fold(
+                    onSuccess = { if (it.isEmpty()) UiState.Empty else UiState.Success(it) },
+                    onFailure = { UiState.Error(it.message ?: DEFAULT_ERROR) }
                 )
-                _toastMessage.value = "Đã gửi đánh giá thành công"
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _errorMessage.value = e.message ?: DEFAULT_ERROR
-            } finally {
-                _isSubmitting.value = false
             }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
+
+    private val selectedPlaceId = MutableStateFlow<String?>(null)
+
+    fun openPlace(placeId: String) {
+        selectedPlaceId.value = placeId
+    }
+
+    val placeDetail: StateFlow<UiState<Place>> =
+        selectedPlaceId.flatMapLatest { id ->
+            if (id == null) {
+                flowOf(UiState.Empty)
+            } else {
+                placeRepository.observePlace(id)
+                    .map<Place?, UiState<Place>> { it?.let { place -> UiState.Success(place) } ?: UiState.Empty }
+                    .catch { emit(UiState.Error(it.message ?: DEFAULT_ERROR)) }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
+
+    val reviews: StateFlow<UiState<List<PlaceReview>>> =
+        selectedPlaceId.flatMapLatest { id ->
+            if (id == null) {
+                flowOf(UiState.Empty)
+            } else {
+                placeRepository.observeReviews(id)
+                    .map<List<PlaceReview>, UiState<List<PlaceReview>>> { if (it.isEmpty()) UiState.Empty else UiState.Success(it) }
+                    .catch { emit(UiState.Error(it.message ?: DEFAULT_ERROR)) }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
+
+    val myReview: StateFlow<PlaceReview?> =
+        selectedPlaceId.flatMapLatest { id ->
+            if (id == null) flowOf(null) else placeRepository.observeMyReview(id).catch { emit(null) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), null)
+
+    val favoriteIds: StateFlow<Set<String>> =
+        placeRepository.observeFavoriteIds().catch { emit(emptySet()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), emptySet())
+
+    val favoritePlaces: StateFlow<UiState<List<Place>>> =
+        placeRepository.observeFavoritePlaces()
+            .map<List<Place>, UiState<List<Place>>> { if (it.isEmpty()) UiState.Empty else UiState.Success(it) }
+            .catch { emit(UiState.Error(it.message ?: DEFAULT_ERROR)) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
+
+    fun toggleFavorite(placeId: String) {
+        val isFavorite = placeId in favoriteIds.value
+        runSafely { placeRepository.setFavorite(placeId, !isFavorite) }
+    }
+
+    fun submitReview(
+        placeId: String,
+        rating: Int,
+        highlightTags: List<String>,
+        comment: String,
+        authorName: String,
+        authorAvatarUrl: String?
+    ) {
+        runSafely {
+            placeRepository.submitReview(placeId, rating, highlightTags, comment, authorName, authorAvatarUrl)
+            _messages.tryEmit(UiEvent.Message("Đã gửi đánh giá"))
         }
     }
 
-    fun consumeToast() {
-        _toastMessage.value = null
-    }
-
-    fun consumeError() {
-        _errorMessage.value = null
-    }
-
-    private fun launchSafe(block: suspend () -> Unit) {
-        viewModelScope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _errorMessage.value = e.message ?: DEFAULT_ERROR
-            }
-        }
-    }
-
-    class Factory(
-        private val placeRepository: PlaceRepository
-    ) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            require(modelClass.isAssignableFrom(ScheduleViewModel::class.java)) {
-                "Unknown ViewModel class: ${modelClass.name}"
-            }
-            return ScheduleViewModel(placeRepository) as T
-        }
-    }
+    private fun <T> runSafely(block: () -> T): T? =
+        runCatching(block).onFailure { _messages.tryEmit(UiEvent.Message(it.message ?: DEFAULT_ERROR)) }.getOrNull()
 
     companion object {
-        const val REQ_KEY_PICK_PLACE = "REQ_KEY_PICK_PLACE"
-        const val BUNDLE_PLACE_ID = "BUNDLE_PLACE_ID"
-
-        private const val SEARCH_DEBOUNCE_MS = 300L
-        private const val MIN_RATING = 1
-        private const val MAX_RATING = 5
-        private const val DEFAULT_START_MIN = 480
-        private const val DEFAULT_GAP_MIN = 30
-        private const val MAX_START_MIN = 1380
-        private const val MAX_DAY_MINUTE = 1439
+        const val STATUS_PENDING = "PENDING"
+        const val STATUS_COMPLETED = "COMPLETED"
         private const val DEFAULT_ERROR = "Đã xảy ra lỗi, vui lòng thử lại"
-
-        fun factory(context: Context): ViewModelProvider.Factory {
-            val database = DatabaseProvider.getDatabase(context.applicationContext)
-            return Factory(PlaceRepository(database))
-        }
     }
 }
