@@ -1,5 +1,8 @@
 package vn.udn.ute.tripmate.utils
 
+import java.time.LocalDate
+import java.time.ZoneId
+
 object AlarmSyncPlanner {
 
     data class DayAlarm(
@@ -27,6 +30,11 @@ object AlarmSyncPlanner {
     )
 
 
+    data class SyncResult(
+        val upserts: List<DayAlarm>,
+        val cancelledDays: List<Int>,
+        val daysWithoutTravelData: List<Int> = emptyList()
+    )
     fun plan(
         existing: List<DayAlarm>,
         firstActivities: List<FirstActivity>,
@@ -43,6 +51,44 @@ object AlarmSyncPlanner {
         return updated.sortedBy { it.dayIndex }
     }
 
+    fun sync(
+        existing: List<DayAlarm>,
+        firstActivities: List<FirstActivity>,
+        prep: PrepSettings,
+        tripStart: LocalDate,
+        nowMillis: Long,
+        lodgingLat: Double?,
+        lodgingLng: Double?,
+        zone: ZoneId = AlarmTime.VN_ZONE
+    ): SyncResult {
+        val lodgingUnknown = (lodgingLat ?: 0.0) == 0.0 && (lodgingLng ?: 0.0) == 0.0
+        val activityByDay = firstActivities.associateBy { it.dayIndex }
+        val existingByDay = existing.associateBy { it.dayIndex }
+        val upserts = mutableListOf<DayAlarm>()
+        val cancelled = mutableListOf<Int>()
+        val noTravel = mutableListOf<Int>()
+
+        fun planFuture(current: DayAlarm?, activity: FirstActivity) {
+            val missingTravel = lodgingUnknown || activity.travelFromLodgingMin == 0
+            val usable = if (missingTravel) activity.copy(travelFromLodgingMin = 0) else activity
+            val planned = planDay(current, usable, prep) ?: return
+            val alarmDate = AlarmTime.alarmDateMillis(tripStart, planned.dayIndex, planned.isWakePrevDay, zone)
+            val trigger = AlarmTime.triggerAtMillis(alarmDate, planned.wakeUpMin, zone)
+            if (trigger <= nowMillis) return // không tạo báo thức ở quá khứ
+            upserts += planned
+            if (missingTravel) noTravel += planned.dayIndex
+        }
+
+        for (alarm in existing.sortedBy { it.dayIndex }) {
+            if (alarm.isManual) continue
+            val activity = activityByDay[alarm.dayIndex]
+            if (activity == null) cancelled += alarm.dayIndex else planFuture(alarm, activity)
+        }
+        for (activity in firstActivities.sortedBy { it.dayIndex }) {
+            if (existingByDay[activity.dayIndex] == null) planFuture(null, activity)
+        }
+        return SyncResult(upserts.sortedBy { it.dayIndex }, cancelled.sorted(), noTravel.sorted())
+    }
 
     fun planDay(
         existing: DayAlarm?,
