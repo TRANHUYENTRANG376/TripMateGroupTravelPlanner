@@ -2,67 +2,56 @@ package vn.udn.ute.tripmate.ui.adapter
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
-import vn.udn.ute.tripmate.databinding.ItemFavoritePlaceBinding
+import coil.load
 import java.util.Locale
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.databinding.ItemFavoritePlaceBinding
+import vn.udn.ute.tripmate.model.Place
 
 data class FavoritePlaceItem(
-    val place: PlacesEntity,
+    val place: Place,
     val isFavorite: Boolean = true
 )
 
 class FavoritePlaceAdapter(
     private val onToggleFavorite: (FavoritePlaceItem) -> Unit,
-    private val onItemClick: (PlacesEntity) -> Unit = {}
+    private val onItemClick: (Place) -> Unit = {}
 ) : ListAdapter<FavoritePlaceItem, FavoritePlaceAdapter.FavoriteViewHolder>(DiffCallback) {
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): FavoriteViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FavoriteViewHolder {
         val binding = ItemFavoritePlaceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return FavoriteViewHolder(binding, onToggleFavorite, onItemClick)
     }
 
-    override fun onBindViewHolder(
-        holder: FavoriteViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: FavoriteViewHolder, position: Int) {
         holder.bindFull(getItem(position))
     }
 
-    override fun onBindViewHolder(
-        holder: FavoriteViewHolder,
-        position: Int,
-        payloads: MutableList<Any>
-    ) {
+    override fun onBindViewHolder(holder: FavoriteViewHolder, position: Int, payloads: MutableList<Any>) {
         if (payloads.contains(PAYLOAD_FAVORITE)) {
             val item = getItem(position)
             holder.updateItem(item)
             holder.bindFavorite(item.isFavorite)
-            return
+        } else {
+            holder.bindFull(getItem(position))
         }
-        holder.bindFull(getItem(position))
     }
 
     class FavoriteViewHolder(
         private val binding: ItemFavoritePlaceBinding,
         private val onToggleFavorite: (FavoritePlaceItem) -> Unit,
-        private val onItemClick: (PlacesEntity) -> Unit
+        private val onItemClick: (Place) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
         private var item: FavoritePlaceItem? = null
 
         init {
-            binding.cardFavoritePlace.setOnClickListener {
-                item?.let { onItemClick(it.place) }
-            }
-            binding.btnFavorite.setOnClickListener {
-                item?.let(onToggleFavorite)
-            }
+            binding.cardFavoritePlace.setOnClickListener { item?.let { onItemClick(it.place) } }
+            binding.btnFavorite.setOnClickListener { item?.let(onToggleFavorite) }
         }
 
         fun updateItem(favoriteItem: FavoritePlaceItem) {
@@ -74,47 +63,38 @@ class FavoritePlaceAdapter(
             val place = favoriteItem.place
             binding.tvFavoriteName.text = place.name
             binding.tvFavoriteAddress.text = place.address
-            val ratingText = String.format(Locale.US, "%.1f ★", place.ratingAvg)
-            val priceText = DailyActivityAdapter.formatCost(place.ticketPrice)
-            binding.tvFavoriteRatingPrice.text = "$ratingText · $priceText"
+            val rating = if (place.reviewCount > 0) String.format(Locale.US, "%.1f ★", place.ratingAvg) else "Chưa có đánh giá"
+            binding.tvFavoriteRatingPrice.text = "$rating · ${DailyActivityAdapter.formatCost(place.ticketPrice)}"
+            binding.ivFavoriteThumb.contentDescription = place.name
+            binding.ivFavoriteThumb.load(place.imageUrls.firstOrNull()) {
+                crossfade(true)
+                placeholder(R.color.color_primary_tint)
+                error(R.color.color_primary_tint)
+            }
             bindFavorite(favoriteItem.isFavorite)
         }
 
         fun bindFavorite(isFavorite: Boolean) {
+            val context = binding.root.context
             binding.btnFavorite.text = if (isFavorite) "♥" else "♡"
             binding.btnFavorite.setTextColor(
-                if (isFavorite) COLOR_PRIMARY else COLOR_MUTED
+                ContextCompat.getColor(context, if (isFavorite) R.color.color_primary else R.color.color_text_hint)
             )
-            binding.btnFavorite.contentDescription =
-                if (isFavorite) "Bỏ yêu thích" else "Lưu yêu thích"
+            binding.btnFavorite.contentDescription = if (isFavorite) "Bỏ yêu thích" else "Lưu yêu thích"
         }
     }
 
     private object DiffCallback : DiffUtil.ItemCallback<FavoritePlaceItem>() {
-        override fun areItemsTheSame(
-            oldItem: FavoritePlaceItem,
-            newItem: FavoritePlaceItem
-        ): Boolean = oldItem.place.placeId == newItem.place.placeId
+        override fun areItemsTheSame(oldItem: FavoritePlaceItem, newItem: FavoritePlaceItem): Boolean =
+            oldItem.place.id == newItem.place.id
 
-        override fun areContentsTheSame(
-            oldItem: FavoritePlaceItem,
-            newItem: FavoritePlaceItem
-        ): Boolean = oldItem == newItem
+        override fun areContentsTheSame(oldItem: FavoritePlaceItem, newItem: FavoritePlaceItem): Boolean = oldItem == newItem
 
-        override fun getChangePayload(
-            oldItem: FavoritePlaceItem,
-            newItem: FavoritePlaceItem
-        ): Any? {
-            if (oldItem.place == newItem.place && oldItem.isFavorite != newItem.isFavorite) {
-                return PAYLOAD_FAVORITE
-            }
-            return null
-        }
+        override fun getChangePayload(oldItem: FavoritePlaceItem, newItem: FavoritePlaceItem): Any? =
+            if (oldItem.place == newItem.place && oldItem.isFavorite != newItem.isFavorite) PAYLOAD_FAVORITE else null
     }
 
-    companion object {
-        private const val PAYLOAD_FAVORITE = "payload_favorite"
-        private const val COLOR_PRIMARY = 0xFF0F7A63.toInt()
-        private const val COLOR_MUTED = 0xFF9CA3AF.toInt()
+    private companion object {
+        const val PAYLOAD_FAVORITE = "payload_favorite"
     }
 }

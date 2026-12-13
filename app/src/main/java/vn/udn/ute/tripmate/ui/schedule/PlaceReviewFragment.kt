@@ -5,229 +5,194 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
-import androidx.core.os.bundleOf
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.TripMateApplication
+import vn.udn.ute.tripmate.data.remote.firestore.UiEvent
 import vn.udn.ute.tripmate.databinding.FragmentPlaceReviewBinding
+import vn.udn.ute.tripmate.model.PlaceReview
+import vn.udn.ute.tripmate.model.UiState
 import vn.udn.ute.tripmate.ui.adapter.PlaceReviewAdapter
+import vn.udn.ute.tripmate.utils.showSnackbar
 import vn.udn.ute.tripmate.viewmodel.ScheduleViewModel
+import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
 class PlaceReviewFragment : Fragment() {
 
     private var _binding: FragmentPlaceReviewBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var viewModel: ScheduleViewModel
-    private lateinit var reviewAdapter: PlaceReviewAdapter
+    private val factory get() = (requireActivity().application as TripMateApplication).viewModelFactory
+    private val viewModel: ScheduleViewModel by activityViewModels { factory }
+    private val session: SessionViewModel by activityViewModels { factory }
 
-    private var placeId: Long = DEFAULT_PLACE_ID
-    private var userId: Long = DEFAULT_USER_ID
-    private var selectedRating: Int = DEFAULT_RATING
+    private var placeId: String = ""
+    private var selectedRating = DEFAULT_RATING
+    private var prefilledFromMyReview = false
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentPlaceReviewBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        placeId = arguments?.getString(ARG_PLACE_ID).orEmpty()
+        selectedRating = savedInstanceState?.getInt(STATE_RATING, DEFAULT_RATING) ?: DEFAULT_RATING
+        prefilledFromMyReview = savedInstanceState != null
+        if (placeId.isNotEmpty()) viewModel.openPlace(placeId)
 
-        placeId = arguments?.getLong(ARG_PLACE_ID, DEFAULT_PLACE_ID) ?: DEFAULT_PLACE_ID
-        userId = arguments?.getLong(ARG_USER_ID, DEFAULT_USER_ID) ?: DEFAULT_USER_ID
-        viewModel = ViewModelProvider(requireActivity(), ScheduleViewModel.factory(requireContext()))[ScheduleViewModel::class.java]
-
-        setupViews()
-        observeState()
-        viewModel.observePlaceReviews(placeId)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.rvReviews.adapter = null
-        _binding = null
-    }
-
-    private fun setupViews() {
-        reviewAdapter = PlaceReviewAdapter()
+        val adapter = PlaceReviewAdapter()
         binding.rvReviews.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvReviews.adapter = reviewAdapter
+        binding.rvReviews.adapter = adapter
 
-        binding.btnBack.setOnClickListener {
-            parentFragmentManager.popBackStack()
-        }
-
-        val starButtons = starButtons()
-        starButtons.forEachIndexed { index, button ->
+        binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        starButtons().forEachIndexed { index, button ->
+            button.contentDescription = "${index + 1} sao"
             button.setOnClickListener {
                 selectedRating = index + 1
                 renderStars()
             }
         }
         renderStars()
-
         styleHighlightChips()
+        binding.edtReviewComment.doAfterTextChanged { binding.tilReviewComment.error = null }
+        binding.btnSubmitReview.setOnClickListener { submitReview() }
 
-        binding.edtReviewComment.doAfterTextChanged {
-            binding.tilReviewComment.error = null
-        }
-
-        binding.btnSubmitReview.setOnClickListener {
-            submitReview()
-        }
-    }
-
-    private fun observeState() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.selectedPlace.collect { place ->
-                        if (place != null) {
-                            binding.tvReviewPlaceName.text = place.name
-                        }
+                    viewModel.placeDetail.collect { state ->
+                        (state as? UiState.Success)?.data?.let { binding.tvReviewPlaceName.text = it.name }
                     }
                 }
-                launch {
-                    viewModel.reviews.collect { reviews ->
-                        binding.tvRecentReviewsHeader.text = "Đánh giá gần đây (${reviews.size})"
-                        val isEmpty = reviews.isEmpty()
-                        binding.rvReviews.visibility = if (isEmpty) View.GONE else View.VISIBLE
-                        binding.tvEmptyReviews.visibility = if (isEmpty) View.VISIBLE else View.GONE
-                        reviewAdapter.submitList(reviews)
-                    }
-                }
-                launch {
-                    viewModel.isSubmitting.collect { submitting ->
-                        binding.btnSubmitReview.isEnabled = !submitting
-                        binding.btnSubmitReview.text =
-                            if (submitting) "Đang gửi..." else "Gửi đánh giá"
-                    }
-                }
-                launch {
-                    viewModel.toastMessage.collect { message ->
-                        if (message != null) {
-                            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                            binding.edtReviewComment.setText("")
-                            binding.cgHighlightTags.clearCheck()
-                            viewModel.consumeToast()
-                        }
-                    }
-                }
-                launch {
-                    viewModel.errorMessage.collect { message ->
-                        if (message != null) {
-                            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                            viewModel.consumeError()
-                        }
-                    }
-                }
+                launch { viewModel.reviews.collect { renderReviews(it, adapter) } }
+                launch { viewModel.myReview.collect(::prefillMyReview) }
+                launch { viewModel.events.collect(::showEvent) }
             }
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_RATING, selectedRating)
+    }
+
+    override fun onDestroyView() {
+        binding.rvReviews.adapter = null
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun renderReviews(state: UiState<List<PlaceReview>>, adapter: PlaceReviewAdapter) {
+        val list = (state as? UiState.Success)?.data.orEmpty()
+        binding.tvRecentReviewsHeader.text = "Đánh giá gần đây (${list.size})"
+        binding.rvReviews.isVisible = list.isNotEmpty()
+        binding.tvEmptyReviews.isVisible = list.isEmpty() && state !is UiState.Loading
+        binding.tvEmptyReviews.text =
+            if (state is UiState.Error) state.message else "Chưa có đánh giá nào. Hãy là người đầu tiên!"
+        adapter.submitList(list)
+    }
+
+    private fun prefillMyReview(review: PlaceReview?) {
+        if (review == null || prefilledFromMyReview) return
+        prefilledFromMyReview = true
+        selectedRating = review.rating.coerceIn(1, 5)
+        renderStars()
+        binding.edtReviewComment.setText(review.comment)
+        highlightChips().forEach { chip -> chip.isChecked = chip.text.toString().trim() in review.highlightTags }
+        binding.btnSubmitReview.text = "Cập nhật đánh giá"
+    }
+
     private fun submitReview() {
+        if (placeId.isEmpty()) return
         val comment = binding.edtReviewComment.text?.toString()?.trim().orEmpty()
         if (comment.isEmpty()) {
             binding.tilReviewComment.error = "Vui lòng nhập nhận xét của bạn"
             return
         }
-        val selectedTags =
-            highlightChips()
-                .filter { it.isChecked }
-                .map { it.text.toString().trim() }
-                .filter { it.isNotEmpty() }
-                .joinToString(", ")
-
-        viewModel.addReview(
+        if (comment.length > MAX_COMMENT_LENGTH) {
+            binding.tilReviewComment.error = "Nhận xét tối đa $MAX_COMMENT_LENGTH ký tự"
+            return
+        }
+        val tags = highlightChips().filter { it.isChecked }.map { it.text.toString().trim() }.filter { it.isNotEmpty() }
+        val user = session.currentUser.value
+        viewModel.submitReview(
             placeId = placeId,
-            userId = userId,
             rating = selectedRating,
+            highlightTags = tags,
             comment = comment,
-            highlightTags = selectedTags
+            authorName = user?.fullName.orEmpty(),
+            authorAvatarUrl = user?.avatarUrl.orEmpty()
         )
     }
 
     private fun renderStars() {
-        val buttons = starButtons()
-        buttons.forEachIndexed { index, button ->
-            val isSelected = index < selectedRating
-            button.setTextColor(if (isSelected) COLOR_PRIMARY else COLOR_STAR_INACTIVE)
-        }
+        val context = context ?: return
+        val active = ContextCompat.getColor(context, R.color.color_primary)
+        val inactive = ContextCompat.getColor(context, R.color.color_divider)
+        starButtons().forEachIndexed { index, button -> button.setTextColor(if (index < selectedRating) active else inactive) }
     }
 
     private fun starButtons(): List<MaterialButton> =
-        listOf(
-            binding.btnStar1,
-            binding.btnStar2,
-            binding.btnStar3,
-            binding.btnStar4,
-            binding.btnStar5
-        )
+        listOf(binding.btnStar1, binding.btnStar2, binding.btnStar3, binding.btnStar4, binding.btnStar5)
 
-    private fun highlightChips(): List<Chip> =
-        listOf(
-            binding.chipTagScenic,
-            binding.chipTagBreezy,
-            binding.chipTagEasyAccess,
-            binding.chipTagFreeEntry,
-            binding.chipTagPhotogenic
-        )
+    private fun highlightChips(): List<Chip> = listOf(
+        binding.chipTagScenic,
+        binding.chipTagBreezy,
+        binding.chipTagEasyAccess,
+        binding.chipTagFreeEntry,
+        binding.chipTagPhotogenic
+    )
 
     private fun styleHighlightChips() {
-        val checked = intArrayOf(android.R.attr.state_checked)
-        val unchecked = intArrayOf()
-        val bgColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(COLOR_PRIMARY, 0xFFF2F2F7.toInt())
-            )
-        val textColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFFFFFFFF.toInt(), 0xFF0F172A.toInt())
-            )
-        for (chip in highlightChips()) {
+        val context = requireContext()
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val bgColors = ColorStateList(
+            states,
+            intArrayOf(ContextCompat.getColor(context, R.color.color_primary), ContextCompat.getColor(context, R.color.color_bg_screen))
+        )
+        val textColors = ColorStateList(
+            states,
+            intArrayOf(ContextCompat.getColor(context, R.color.color_text_on_primary), ContextCompat.getColor(context, R.color.color_text_primary))
+        )
+        val density = resources.displayMetrics.density
+        highlightChips().forEach { chip ->
             chip.chipBackgroundColor = bgColors
             chip.setTextColor(textColors)
             chip.chipStrokeWidth = 0f
-            chip.chipCornerRadius = 18f * resources.displayMetrics.density
+            chip.chipCornerRadius = CHIP_RADIUS_DP * density
         }
+    }
+
+    private fun showEvent(event: UiEvent) {
+        val text = when (event) {
+            is UiEvent.Message -> event.text
+            is UiEvent.WriteFailed -> event.text
+        }
+        binding.root.showSnackbar(text)
     }
 
     companion object {
         private const val ARG_PLACE_ID = "arg_place_id"
-        private const val ARG_USER_ID = "arg_user_id"
-        private const val DEFAULT_PLACE_ID = 1L
-        private const val DEFAULT_USER_ID = 1L
+        private const val STATE_RATING = "state_rating"
         private const val DEFAULT_RATING = 5
-        private const val COLOR_PRIMARY = 0xFF0F7A63.toInt()
-        private const val COLOR_STAR_INACTIVE = 0xFFD1D5DB.toInt()
+        private const val MAX_COMMENT_LENGTH = 1000
+        private const val CHIP_RADIUS_DP = 18f
 
-        fun newInstance(
-            placeId: Long,
-            userId: Long
-        ): PlaceReviewFragment =
-            PlaceReviewFragment().apply {
-                arguments =
-                    bundleOf(
-                        ARG_PLACE_ID to placeId,
-                        ARG_USER_ID to userId
-                    )
-            }
+        fun newInstance(placeId: String): PlaceReviewFragment = PlaceReviewFragment().apply {
+            arguments = Bundle().apply { putString(ARG_PLACE_ID, placeId) }
+        }
     }
 }

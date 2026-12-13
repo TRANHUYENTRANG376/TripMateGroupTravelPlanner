@@ -62,7 +62,9 @@ class ProfileViewModel(
         _isSaving.value = true
         viewModelScope.launch {
             try {
-                if (newAvatar != null) userRepository.uploadAvatar(newAvatar)
+                if (newAvatar != null && userRepository.uploadAvatar(newAvatar) == null) {
+                    _messages.tryEmit(UiEvent.Message(AVATAR_FAILED))
+                }
                 if (fullName.trim() != current.fullName) userRepository.updateFullName(fullName)
                 userRepository.changePhone(current.phoneNumber, phoneRaw)
                 _saved.tryEmit(Unit)
@@ -81,5 +83,6 @@ class ProfileViewModel(
     companion object {
         const val VERSION_LABEL = "TripMate Android · Phiên bản 1.0.0"
         private const val DEFAULT_ERROR = "Đã xảy ra lỗi, vui lòng thử lại"
+        const val AVATAR_FAILED = "Chưa tải được ảnh, thông tin khác vẫn được lưu"
     }
 }

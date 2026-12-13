@@ -6,14 +6,10 @@
     android:layout_height="match_parent"
     android:background="#EAECEF">
 
-    <vn.udn.ute.tripmate.ui.view.StaticMapPinView
-        android:id="@+id/staticMapPinView"
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/mapContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:paddingStart="16dp"
-        android:paddingTop="116dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp"
         app:layout_constraintBottom_toTopOf="@id/cardRouteBottomSheet"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

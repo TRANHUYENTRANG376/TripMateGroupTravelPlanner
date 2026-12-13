@@ -1,241 +1,141 @@
 package vn.udn.ute.tripmate.ui.profile
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.MainActivity
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.databinding.FragmentSettingsBinding
-import vn.udn.ute.tripmate.ui.adapter.DemoAccountAdapter
+import vn.udn.ute.tripmate.ui.adapter.applyBrandTint
+import vn.udn.ute.tripmate.utils.showSnackbar
 import vn.udn.ute.tripmate.viewmodel.ProfileViewModel
+import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
 class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var viewModel: ProfileViewModel
-    private lateinit var demoAccountAdapter: DemoAccountAdapter
+    private val factory get() = (requireActivity().application as TripMateApplication).viewModelFactory
+    private val viewModel: ProfileViewModel by viewModels { factory }
+    private val session: SessionViewModel by activityViewModels { factory }
 
     private var isUpdatingFromState = false
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        val argUserId = arguments?.getLong(ARG_USER_ID, -1L) ?: -1L
-        viewModel = ViewModelProvider(requireActivity(), ProfileViewModel.factory(requireContext()))[ProfileViewModel::class.java]
-        viewModel.ensureActiveUser(argUserId)
-
         applyThemeColors()
-        setupViews()
-        observeState()
+        binding.swPushNotifications.applyBrandTint()
+        binding.swDarkMode.applyBrandTint()
+        binding.tvAppVersion.text = ProfileViewModel.VERSION_LABEL
+        binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        binding.btnLogout.setOnClickListener { confirmSignOut(session) }
+
+        binding.swDarkMode.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingFromState) return@setOnCheckedChangeListener
+            viewModel.setDarkMode(isChecked)
+            val mode = if (isChecked) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+            if (AppCompatDelegate.getDefaultNightMode() != mode) AppCompatDelegate.setDefaultNightMode(mode)
+        }
+        binding.swPushNotifications.setOnCheckedChangeListener { _, _ ->
+            if (!isUpdatingFromState) openNotificationSettings()
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.isDarkMode.collect { enabled -> setCheckedSilently(enabled, isDarkSwitch = true) }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        setCheckedSilently(NotificationManagerCompat.from(requireContext()).areNotificationsEnabled(), isDarkSwitch = false)
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
-        binding.rvDemoAccounts.adapter = null
         _binding = null
     }
 
-    private fun setupViews() {
-        styleSwitch(binding.swPushNotifications)
-        styleSwitch(binding.swDarkMode)
-
-        demoAccountAdapter =
-            DemoAccountAdapter(
-                onSelectAccount = { account ->
-                    viewModel.switchDemoAccount(account)
-                }
-            )
-        binding.rvDemoAccounts.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvDemoAccounts.adapter = demoAccountAdapter
-
-        binding.btnBack.setOnClickListener {
-            parentFragmentManager.popBackStack()
-        }
-
-        binding.swPushNotifications.setOnCheckedChangeListener { _, isChecked ->
-            if (!isUpdatingFromState) {
-                viewModel.setPushNotificationEnabled(isChecked)
-            }
-        }
-
-        binding.swDarkMode.setOnCheckedChangeListener { _, isChecked ->
-            if (!isUpdatingFromState) {
-                viewModel.setDarkMode(isChecked)
-                val targetMode =
-                    if (isChecked) {
-                        AppCompatDelegate.MODE_NIGHT_YES
-                    } else {
-                        AppCompatDelegate.MODE_NIGHT_NO
-                    }
-                if (AppCompatDelegate.getDefaultNightMode() != targetMode) {
-                    AppCompatDelegate.setDefaultNightMode(targetMode)
-                }
-            }
-        }
-
-        binding.btnQuickSwitchDemo.setOnClickListener {
-            viewModel.switchToNextDemoAccount()
-        }
-
-        binding.tvAppVersion.text = APP_VERSION_LABEL
-    }
-
-    private fun observeState() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.isDarkMode.collect { enabled ->
-                        isUpdatingFromState = true
-                        try {
-                            if (binding.swDarkMode.isChecked != enabled) {
-                                binding.swDarkMode.isChecked = enabled
-                            }
-                        } finally {
-                            isUpdatingFromState = false
-                        }
-                    }
-                }
-                launch {
-                    viewModel.isPushNotificationEnabled.collect { enabled ->
-                        isUpdatingFromState = true
-                        try {
-                            if (binding.swPushNotifications.isChecked != enabled) {
-                                binding.swPushNotifications.isChecked = enabled
-                            }
-                        } finally {
-                            isUpdatingFromState = false
-                        }
-                    }
-                }
-                launch {
-                    viewModel.demoAccounts.collect { accounts ->
-                        val isEmpty = accounts.isEmpty()
-                        binding.rvDemoAccounts.visibility = if (isEmpty) View.GONE else View.VISIBLE
-                        binding.tvEmptyDemoAccounts.visibility = if (isEmpty) View.VISIBLE else View.GONE
-                        demoAccountAdapter.submitList(accounts)
-                    }
-                }
-                launch {
-                    viewModel.toastMessage.collect { message ->
-                        if (message != null) {
-                            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                            viewModel.consumeToast()
-                        }
-                    }
-                }
-                launch {
-                    viewModel.errorMessage.collect { message ->
-                        if (message != null) {
-                            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                            viewModel.consumeError()
-                        }
-                    }
-                }
-            }
+    private fun setCheckedSilently(checked: Boolean, isDarkSwitch: Boolean) {
+        val switch = if (isDarkSwitch) binding.swDarkMode else binding.swPushNotifications
+        isUpdatingFromState = true
+        try {
+            if (switch.isChecked != checked) switch.isChecked = checked
+        } finally {
+            isUpdatingFromState = false
         }
     }
 
-    private fun styleSwitch(switchView: MaterialSwitch) {
-        val isNight = isNightMode()
-        val checked = intArrayOf(android.R.attr.state_checked)
-        val unchecked = intArrayOf()
-        switchView.trackTintList =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(
-                    if (isNight) COLOR_PRIMARY_DARK else COLOR_PRIMARY_LIGHT,
-                    if (isNight) COLOR_DIVIDER_DARK else 0xFFD1D5DB.toInt()
-                )
-            )
-        switchView.thumbTintList =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(
-                    0xFFFFFFFF.toInt(),
-                    if (isNight) COLOR_TEXT_SECONDARY_DARK else COLOR_TEXT_SECONDARY_LIGHT
-                )
-            )
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            binding.root.showSnackbar("Không mở được cài đặt thông báo trên thiết bị này")
+            setCheckedSilently(NotificationManagerCompat.from(requireContext()).areNotificationsEnabled(), isDarkSwitch = false)
+        }
     }
 
     private fun applyThemeColors() {
-        if (!isNightMode()) return
-
-        binding.layoutSettingsRoot.setBackgroundColor(COLOR_SCREEN_DARK)
-        binding.btnBack.backgroundTintList = ColorStateList.valueOf(COLOR_SURFACE_DARK)
-        binding.btnBack.strokeColor = ColorStateList.valueOf(COLOR_DIVIDER_DARK)
-        binding.btnBack.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-        binding.tvSettingsTitle.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-
-        binding.cardSettingsOptions.setCardBackgroundColor(COLOR_SURFACE_DARK)
-        binding.cardSettingsOptions.strokeColor = COLOR_DIVIDER_DARK
-
-        binding.tvPushNotificationLabel.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-        binding.tvDarkModeLabel.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-        binding.tvLanguageLabel.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-        binding.tvCurrencyLabel.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-        binding.tvLanguageValue.setTextColor(COLOR_TEXT_SECONDARY_DARK)
-        binding.tvCurrencyValue.setTextColor(COLOR_PRIMARY_DARK)
-
-        binding.viewSettingsDivider1.setBackgroundColor(COLOR_DIVIDER_DARK)
-        binding.viewSettingsDivider2.setBackgroundColor(COLOR_DIVIDER_DARK)
-        binding.viewSettingsDivider3.setBackgroundColor(COLOR_DIVIDER_DARK)
-
-        binding.tvDemoSectionTitle.setTextColor(COLOR_TEXT_PRIMARY_DARK)
-        binding.btnQuickSwitchDemo.backgroundTintList = ColorStateList.valueOf(COLOR_TINT2_DARK)
-        binding.btnQuickSwitchDemo.setTextColor(COLOR_PRIMARY_DARK)
-        binding.tvEmptyDemoAccounts.setTextColor(COLOR_TEXT_SECONDARY_DARK)
-        binding.tvAppVersion.setTextColor(COLOR_TEXT_SECONDARY_DARK)
+        val context = requireContext()
+        fun color(id: Int) = ContextCompat.getColor(context, id)
+        binding.layoutSettingsRoot.setBackgroundColor(color(R.color.color_bg_screen))
+        binding.btnBack.backgroundTintList = ColorStateList.valueOf(color(R.color.color_bg_surface))
+        binding.btnBack.strokeColor = ColorStateList.valueOf(color(R.color.color_divider))
+        binding.btnBack.setTextColor(color(R.color.color_text_primary))
+        binding.cardSettingsOptions.setCardBackgroundColor(color(R.color.color_bg_surface))
+        binding.cardSettingsOptions.strokeColor = color(R.color.color_divider)
+        listOf(
+            binding.tvSettingsTitle, binding.tvPushNotificationLabel, binding.tvDarkModeLabel,
+            binding.tvLanguageLabel, binding.tvCurrencyLabel
+        ).forEach { it.setTextColor(color(R.color.color_text_primary)) }
+        binding.tvLanguageValue.setTextColor(color(R.color.color_text_secondary))
+        binding.tvCurrencyValue.setTextColor(color(R.color.color_primary))
+        binding.tvAppVersion.setTextColor(color(R.color.color_text_secondary))
+        listOf(binding.viewSettingsDivider1, binding.viewSettingsDivider2, binding.viewSettingsDivider3)
+            .forEach { it.setBackgroundColor(color(R.color.color_divider)) }
+        binding.btnLogout.backgroundTintList = ColorStateList.valueOf(color(R.color.color_bg_surface))
     }
-
-    private fun isNightMode(): Boolean =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
 
     companion object {
-        private const val ARG_USER_ID = "arg_user_id"
-        private const val APP_VERSION_LABEL = "TripMate Android · Phiên bản 1.0.0"
-
-        private const val COLOR_PRIMARY_LIGHT = 0xFF0F7A63.toInt()
-        private const val COLOR_PRIMARY_DARK = 0xFF2DD4A8.toInt()
-        private const val COLOR_TINT2_DARK = 0xFF16352E.toInt()
-        private const val COLOR_SCREEN_DARK = 0xFF0F1419.toInt()
-        private const val COLOR_SURFACE_DARK = 0xFF1A222C.toInt()
-        private const val COLOR_DIVIDER_DARK = 0xFF2E3A4A.toInt()
-        private const val COLOR_TEXT_PRIMARY_DARK = 0xFFF8FAFC.toInt()
-        private const val COLOR_TEXT_SECONDARY_LIGHT = 0xFF6B7280.toInt()
-        private const val COLOR_TEXT_SECONDARY_DARK = 0xFF94A3B8.toInt()
-
-        fun newInstance(userId: Long = -1L): SettingsFragment =
-            SettingsFragment().apply {
-                arguments =
-                    Bundle().apply {
-                        putLong(ARG_USER_ID, userId)
-                    }
-            }
+        fun newInstance(): SettingsFragment = SettingsFragment()
     }
+}
+
+internal fun Fragment.confirmSignOut(session: SessionViewModel) {
+    MaterialAlertDialogBuilder(requireContext())
+        .setTitle("Đăng xuất tài khoản")
+        .setMessage("Báo thức của tài khoản này trên máy sẽ bị hủy. Bạn có chắc muốn đăng xuất?")
+        .setCancelable(false)
+        .setNegativeButton("Hủy", null)
+        .setPositiveButton("Đăng xuất") { _, _ ->
+            val activity = activity as? MainActivity
+            session.signOut { activity?.takeUnless { it.isFinishing }?.showAuthStart() }
+        }
+        .show()
 }

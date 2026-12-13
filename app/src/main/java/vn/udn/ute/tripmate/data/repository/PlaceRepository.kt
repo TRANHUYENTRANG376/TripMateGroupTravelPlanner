@@ -51,9 +51,10 @@ class PlaceRepository(
 
     suspend fun getPlace(placeId: String): Place? = FirestorePaths.place(db(), placeId).get().await().toPlace()
 
-    fun observeReviews(placeId: String): Flow<List<PlaceReview>> =
+    fun observeReviews(placeId: String, limit: Long = REVIEW_DISPLAY_LIMIT): Flow<List<PlaceReview>> =
         FirestorePaths.reviews(db(), placeId)
             .orderBy(FIELD_CREATED_AT, Query.Direction.DESCENDING)
+            .limit(limit)
             .snapshotFlow()
             .map { snap -> snap.documents.mapNotNull { it.toPlaceReview(placeId) } }
 
@@ -116,12 +117,32 @@ class PlaceRepository(
     }
 
     companion object {
+        const val REVIEW_DISPLAY_LIMIT = 50L
 
         private const val PREFIX_END = ""
         private const val FIELD_CREATED_AT = "createdAt"
         private const val FIELD_SAVED_AT = "savedAt"
         private const val MAX_COMMENT_LENGTH = 1000
         private const val WHERE_IN_CHUNK = 10
+
+        fun summarizeRating(
+            ratings: List<Int>,
+            limit: Long = REVIEW_DISPLAY_LIMIT,
+            fallbackAvg: Double = 0.0,
+            fallbackCount: Long = 0L
+        ): RatingSummary {
+            val valid = ratings.filter { it in 1..5 }
+            if (valid.isEmpty()) {
+                return RatingSummary(
+                    average = if (fallbackCount > 0) fallbackAvg.coerceIn(0.0, 5.0) else 0.0,
+                    count = fallbackCount.coerceAtLeast(0L),
+                    isFromReviews = false,
+                    isPartial = false
+                )
+            }
+            val average = Math.round(valid.average() * 10) / 10.0
+            return RatingSummary(average, valid.size.toLong(), isFromReviews = true, isPartial = ratings.size >= limit)
+        }
 
         internal fun destinationVariants(destination: String?): List<String>? {
             val raw = destination?.trim().orEmpty()
@@ -130,3 +151,10 @@ class PlaceRepository(
         }
     }
 }
+
+data class RatingSummary(
+    val average: Double,
+    val count: Long,
+    val isFromReviews: Boolean,
+    val isPartial: Boolean
+)

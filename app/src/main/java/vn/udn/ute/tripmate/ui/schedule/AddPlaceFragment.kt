@@ -5,168 +5,140 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.os.bundleOf
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.chip.Chip
 import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.R
-import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
+import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.databinding.FragmentAddPlaceBinding
+import vn.udn.ute.tripmate.model.Place
+import vn.udn.ute.tripmate.model.PlaceCategory
+import vn.udn.ute.tripmate.model.UiState
 import vn.udn.ute.tripmate.ui.adapter.PlaceAdapter
+import vn.udn.ute.tripmate.ui.trip.openTripScreen
 import vn.udn.ute.tripmate.viewmodel.ScheduleViewModel
+import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
 class AddPlaceFragment : Fragment() {
 
     private var _binding: FragmentAddPlaceBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var viewModel: ScheduleViewModel
-    private lateinit var placeAdapter: PlaceAdapter
+    private val factory get() = (requireActivity().application as TripMateApplication).viewModelFactory
+    private val viewModel: ScheduleViewModel by activityViewModels { factory }
+    private val session: SessionViewModel by activityViewModels { factory }
 
-    private var dayIndex: Int = DEFAULT_DAY_INDEX
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentAddPlaceBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        dayIndex = (arguments?.getInt(ARG_DAY_INDEX, DEFAULT_DAY_INDEX) ?: DEFAULT_DAY_INDEX).coerceAtLeast(1)
-        viewModel = ViewModelProvider(requireActivity(), ScheduleViewModel.factory(requireContext()))[ScheduleViewModel::class.java]
-
-        setupViews()
-        observePlaces()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.rvPlaces.adapter = null
-        _binding = null
-    }
-
-    private fun setupViews() {
+        val dayIndex = (arguments?.getInt(ARG_DAY_INDEX, 1) ?: 1).coerceAtLeast(1)
         binding.tvSuggestedHeader.text = "Gợi ý phù hợp cho Ngày $dayIndex"
+        viewModel.setSearchDestination(session.currentTrip.value?.destination)
 
-        placeAdapter =
-            PlaceAdapter(
-                onSelectPlace = { place ->
-                    returnPickedPlace(place)
-                },
-                onItemClick = { place ->
-                    returnPickedPlace(place)
-                }
-            )
-
+        val adapter = PlaceAdapter(
+            onSelectPlace = ::returnPickedPlace,
+            onItemClick = { place -> openTripScreen(PlaceDetailFragment.newInstance(place.id)) }
+        )
         binding.rvPlaces.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvPlaces.adapter = placeAdapter
+        binding.rvPlaces.adapter = adapter
 
-        binding.btnBack.setOnClickListener {
-            parentFragmentManager.popBackStack()
-        }
-
-        binding.edtSearchPlace.doAfterTextChanged { editable ->
-            viewModel.updateSearchQuery(editable?.toString().orEmpty())
-        }
-
+        binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        binding.edtSearchPlace.doAfterTextChanged { viewModel.updateSearchQuery(it?.toString().orEmpty()) }
         styleCategoryChips()
-
         binding.cgPlaceCategories.setOnCheckedStateChangeListener { _, checkedIds ->
-            val checkedId = checkedIds.firstOrNull()
-            val category =
-                when (checkedId) {
-                    R.id.chipCategorySightseeing -> "SIGHTSEEING"
-                    R.id.chipCategoryFood -> "FOOD"
-                    R.id.chipCategoryBeach -> "BEACH"
-                    R.id.chipCategoryCafe -> "CAFE"
-                    R.id.chipCategoryHotel -> "HOTEL"
-                    R.id.chipCategoryNightMarket -> "NIGHT_MARKET"
-                    else -> null
-                }
-            viewModel.selectCategory(category)
+            viewModel.selectCategory(categoryOf(checkedIds.firstOrNull()))
         }
-    }
 
-    private fun styleCategoryChips() {
-        val checked = intArrayOf(android.R.attr.state_checked)
-        val unchecked = intArrayOf()
-        val bgColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFF0F7A63.toInt(), 0xFFFFFFFF.toInt())
-            )
-        val textColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFFFFFFFF.toInt(), 0xFF0F172A.toInt())
-            )
-        val strokeColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFF0F7A63.toInt(), 0xFFE5E7EB.toInt())
-            )
-
-        val chips =
-            listOf(
-                binding.chipCategoryAll,
-                binding.chipCategorySightseeing,
-                binding.chipCategoryFood,
-                binding.chipCategoryBeach,
-                binding.chipCategoryCafe,
-                binding.chipCategoryHotel,
-                binding.chipCategoryNightMarket
-            )
-        for (chip: Chip in chips) {
-            chip.chipBackgroundColor = bgColors
-            chip.setTextColor(textColors)
-            chip.chipStrokeColor = strokeColors
-            chip.chipStrokeWidth = resources.displayMetrics.density
-            chip.chipCornerRadius = 18f * resources.displayMetrics.density
-        }
-    }
-
-    private fun observePlaces() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.places.collect { places ->
-                    val isEmpty = places.isEmpty()
-                    binding.rvPlaces.visibility = if (isEmpty) View.GONE else View.VISIBLE
-                    binding.layoutEmptyPlaces.visibility = if (isEmpty) View.VISIBLE else View.GONE
-                    placeAdapter.submitList(places)
-                }
+                viewModel.searchResults.collect { renderResults(it, adapter) }
             }
         }
     }
 
-    private fun returnPickedPlace(place: PlacesEntity) {
+    override fun onDestroyView() {
+        binding.rvPlaces.adapter = null
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun renderResults(state: UiState<List<Place>>, adapter: PlaceAdapter) {
+        binding.rvPlaces.isVisible = state is UiState.Success
+        binding.layoutEmptyPlaces.isVisible = state is UiState.Empty || state is UiState.Error
+        when (state) {
+            is UiState.Success -> adapter.submitList(state.data)
+            is UiState.Empty -> {
+                adapter.submitList(emptyList())
+                binding.tvEmptyPlacesTitle.text = "Không tìm thấy địa điểm"
+                binding.tvEmptyPlacesSubtitle.text = "Thử từ khóa khác, không cần gõ dấu"
+            }
+            is UiState.Error -> {
+                adapter.submitList(emptyList())
+                binding.tvEmptyPlacesTitle.text = "Không tải được địa điểm"
+                binding.tvEmptyPlacesSubtitle.text = state.message
+            }
+            UiState.Loading -> Unit
+        }
+    }
+
+    private fun categoryOf(chipId: Int?): PlaceCategory? = when (chipId) {
+        R.id.chipCategorySightseeing -> PlaceCategory.SIGHTSEEING
+        R.id.chipCategoryFood -> PlaceCategory.FOOD
+        R.id.chipCategoryBeach -> PlaceCategory.BEACH
+        R.id.chipCategoryCafe -> PlaceCategory.CAFE
+        R.id.chipCategoryHotel -> PlaceCategory.HOTEL
+        R.id.chipCategoryNightMarket -> PlaceCategory.NIGHT_MARKET
+        else -> null
+    }
+
+    private fun styleCategoryChips() {
+        val context = requireContext()
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val primary = ContextCompat.getColor(context, R.color.color_primary)
+        val bgColors = ColorStateList(states, intArrayOf(primary, ContextCompat.getColor(context, R.color.color_bg_surface)))
+        val textColors = ColorStateList(
+            states,
+            intArrayOf(ContextCompat.getColor(context, R.color.color_text_on_primary), ContextCompat.getColor(context, R.color.color_text_primary))
+        )
+        val strokeColors = ColorStateList(states, intArrayOf(primary, ContextCompat.getColor(context, R.color.color_divider)))
+        val density = resources.displayMetrics.density
+        listOf(
+            binding.chipCategoryAll, binding.chipCategorySightseeing, binding.chipCategoryFood, binding.chipCategoryBeach,
+            binding.chipCategoryCafe, binding.chipCategoryHotel, binding.chipCategoryNightMarket
+        ).forEach { chip ->
+            chip.chipBackgroundColor = bgColors
+            chip.setTextColor(textColors)
+            chip.chipStrokeColor = strokeColors
+            chip.chipStrokeWidth = density
+            chip.chipCornerRadius = CHIP_RADIUS_DP * density
+        }
+    }
+
+    private fun returnPickedPlace(place: Place) {
         requireActivity().supportFragmentManager.setFragmentResult(
             ScheduleViewModel.REQ_KEY_PICK_PLACE,
-            bundleOf(ScheduleViewModel.BUNDLE_PLACE_ID to place.placeId)
+            Bundle().apply { putString(ScheduleViewModel.BUNDLE_PLACE_ID, place.id) }
         )
         parentFragmentManager.popBackStack()
     }
 
     companion object {
         private const val ARG_DAY_INDEX = "arg_day_index"
-        private const val DEFAULT_DAY_INDEX = 1
+        private const val CHIP_RADIUS_DP = 18f
 
-        fun newInstance(dayIndex: Int): AddPlaceFragment =
-            AddPlaceFragment().apply {
-                arguments = bundleOf(ARG_DAY_INDEX to dayIndex)
-            }
+        fun newInstance(dayIndex: Int): AddPlaceFragment = AddPlaceFragment().apply {
+            arguments = Bundle().apply { putInt(ARG_DAY_INDEX, dayIndex) }
+        }
     }
 }

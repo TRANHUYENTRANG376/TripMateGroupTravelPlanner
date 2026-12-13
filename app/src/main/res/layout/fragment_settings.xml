@@ -213,73 +213,21 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <TextView
-        android:id="@+id/tvDemoSectionTitle"
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLogout"
+        style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="8dp"
-        android:text="Đổi nhanh tài khoản Demo"
-        android:textColor="#0F172A"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toStartOf="@id/btnQuickSwitchDemo"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="16dp"
+        android:minHeight="52dp"
+        android:text="Đăng xuất"
+        android:textColor="@color/color_error_danger"
+        app:strokeColor="@color/color_divider"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cardSettingsOptions"
-        tools:ignore="HardcodedText" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnQuickSwitchDemo"
-        style="@style/Widget.Material3.Button.UnelevatedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="34dp"
-        android:layout_marginEnd="18dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="0dp"
-        android:minHeight="0dp"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:text="Đổi nhanh"
-        android:textAllCaps="false"
-        android:textColor="#0F7A63"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        app:backgroundTint="#EAF5F2"
-        app:cornerRadius="17dp"
-        app:layout_constraintBottom_toBottomOf="@id/tvDemoSectionTitle"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/tvDemoSectionTitle"
-        tools:ignore="HardcodedText" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvDemoAccounts"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:paddingBottom="8dp"
-        app:layout_constraintBottom_toTopOf="@id/tvAppVersion"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnQuickSwitchDemo"
-        tools:listitem="@layout/item_demo_account" />
-
-    <TextView
-        android:id="@+id/tvEmptyDemoAccounts"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="16dp"
-        android:text="Chưa có tài khoản mẫu trong cơ sở dữ liệu"
-        android:textColor="#6B7280"
-        android:textSize="13sp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/tvAppVersion"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnQuickSwitchDemo"
         tools:ignore="HardcodedText" />
 
     <TextView

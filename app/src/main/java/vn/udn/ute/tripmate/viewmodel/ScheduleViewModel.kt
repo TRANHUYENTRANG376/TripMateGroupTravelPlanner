@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -20,10 +21,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.data.remote.firestore.UiEvent
 import vn.udn.ute.tripmate.data.remote.firestore.WriteEvents
 import vn.udn.ute.tripmate.data.repository.NewActivity
 import vn.udn.ute.tripmate.data.repository.PlaceRepository
+import vn.udn.ute.tripmate.data.repository.RatingSummary
 import vn.udn.ute.tripmate.data.repository.ScheduleRepository
 import vn.udn.ute.tripmate.model.Activity
 import vn.udn.ute.tripmate.model.Place
@@ -51,12 +54,18 @@ class ScheduleViewModel(
         this.tripId.value = tripId
     }
 
+    private val retryTick = MutableStateFlow(0)
+
+    fun retry() {
+        retryTick.value += 1
+    }
+
     fun selectDay(dayIndex: Int) {
         if (dayIndex >= 1) _selectedDay.value = dayIndex
     }
 
     val dayActivities: StateFlow<UiState<List<Activity>>> =
-        combine(tripId, _selectedDay) { trip, day -> trip to day }
+        combine(tripId, _selectedDay, retryTick) { trip, day, _ -> trip to day }
             .flatMapLatest { (trip, day) ->
                 if (trip == null) {
                     flowOf(UiState.Empty)
@@ -68,20 +77,44 @@ class ScheduleViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
 
-    fun addPlaceToSelectedDay(place: Place, startTimeMin: Int, endTimeMin: Int): String? {
-        val trip = tripId.value ?: return null
-        val nextOrder = ((dayActivities.value as? UiState.Success)?.data?.maxOfOrNull { it.orderIndex } ?: 0) + 1
-        return runSafely {
-            scheduleRepository.addActivity(
-                trip,
-                NewActivity(
-                    dayIndex = _selectedDay.value, orderIndex = nextOrder, placeId = place.id, title = place.name,
-                    category = place.category.name, location = place.address,
-                    lat = place.latitude, lng = place.longitude,
-                    startTimeMin = startTimeMin, endTimeMin = endTimeMin,
-                    costEstimate = place.ticketPrice
+    fun addPlaceToSelectedDay(place: Place, startTimeMin: Int? = null, endTimeMin: Int? = null) {
+        val trip = tripId.value ?: run {
+            _messages.tryEmit(UiEvent.Message(NO_TRIP_MESSAGE))
+            return
+        }
+        val day = _selectedDay.value
+        viewModelScope.launch {
+            val existing = runCatching { scheduleRepository.observeDay(trip, day).first() }.getOrDefault(emptyList())
+            val (start, end) = if (startTimeMin != null && endTimeMin != null) {
+                startTimeMin to endTimeMin
+            } else {
+                nextSlot(existing, place.suggestedDurationMin)
+            }
+            val nextOrder = (existing.maxOfOrNull { it.orderIndex } ?: 0) + 1
+            runSafely {
+                scheduleRepository.addActivity(
+                    trip,
+                    NewActivity(
+                        dayIndex = day, orderIndex = nextOrder, placeId = place.id, title = place.name,
+                        category = place.category.name, location = place.address,
+                        lat = place.latitude, lng = place.longitude,
+                        startTimeMin = start, endTimeMin = end,
+                        costEstimate = place.ticketPrice
+                    )
                 )
-            )
+                _messages.tryEmit(UiEvent.Message("Đã thêm ${place.name} vào Ngày $day"))
+            }
+        }
+    }
+
+    fun addPlaceByIdToSelectedDay(placeId: String) {
+        viewModelScope.launch {
+            val place = runCatching { placeRepository.getPlace(placeId) }.getOrNull()
+            if (place == null) {
+                _messages.tryEmit(UiEvent.Message("Không đọc được địa điểm, vui lòng thử lại"))
+            } else {
+                addPlaceToSelectedDay(place)
+            }
         }
     }
 
@@ -172,6 +205,13 @@ class ScheduleViewModel(
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), UiState.Loading)
 
+    val placeRating: StateFlow<RatingSummary?> =
+        combine(placeDetail, reviews) { detail, list ->
+            val place = (detail as? UiState.Success)?.data ?: return@combine null
+            val ratings = (list as? UiState.Success)?.data?.map { it.rating }.orEmpty()
+            PlaceRepository.summarizeRating(ratings, fallbackAvg = place.ratingAvg, fallbackCount = place.reviewCount)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(Constants.STATE_SUBSCRIBE_TIMEOUT_MS), null)
+
     val myReview: StateFlow<PlaceReview?> =
         selectedPlaceId.flatMapLatest { id ->
             if (id == null) flowOf(null) else placeRepository.observeMyReview(id).catch { emit(null) }
@@ -212,6 +252,21 @@ class ScheduleViewModel(
     companion object {
         const val STATUS_PENDING = "PENDING"
         const val STATUS_COMPLETED = "COMPLETED"
+
+        const val REQ_KEY_PICK_PLACE = "req_key_pick_place"
+        const val BUNDLE_PLACE_ID = "bundle_place_id"
+
         private const val DEFAULT_ERROR = "Đã xảy ra lỗi, vui lòng thử lại"
+        private const val NO_TRIP_MESSAGE = "Chưa chọn chuyến đi để thêm địa điểm"
+        private const val DEFAULT_DAY_START_MIN = 8 * 60
+        private const val DEFAULT_DURATION_MIN = 60
+        private const val LAST_MINUTE = 24 * 60 - 1
+
+        internal fun nextSlot(existing: List<Activity>, suggestedDurationMin: Int): Pair<Int, Int> {
+            val duration = if (suggestedDurationMin > 0) suggestedDurationMin else DEFAULT_DURATION_MIN
+            val start = (existing.maxOfOrNull { maxOf(it.endTimeMin, it.startTimeMin) } ?: DEFAULT_DAY_START_MIN)
+                .coerceIn(0, LAST_MINUTE)
+            return start to (start + duration).coerceAtMost(LAST_MINUTE)
+        }
     }
 }

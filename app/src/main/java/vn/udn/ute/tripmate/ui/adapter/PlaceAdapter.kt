@@ -5,73 +5,59 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
-import vn.udn.ute.tripmate.databinding.ItemPlaceBinding
+import coil.load
 import java.util.Locale
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.databinding.ItemPlaceBinding
+import vn.udn.ute.tripmate.model.Place
 
 class PlaceAdapter(
-    private val onSelectPlace: (PlacesEntity) -> Unit,
-    private val onItemClick: (PlacesEntity) -> Unit = {}
-) : ListAdapter<PlacesEntity, PlaceAdapter.PlaceViewHolder>(DiffCallback) {
+    private val onSelectPlace: (Place) -> Unit,
+    private val onItemClick: (Place) -> Unit = {}
+) : ListAdapter<Place, PlaceAdapter.PlaceViewHolder>(DiffCallback) {
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): PlaceViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaceViewHolder {
         val binding = ItemPlaceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return PlaceViewHolder(binding, onSelectPlace, onItemClick)
     }
 
-    override fun onBindViewHolder(
-        holder: PlaceViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: PlaceViewHolder, position: Int) {
         holder.bind(getItem(position))
     }
 
     class PlaceViewHolder(
         private val binding: ItemPlaceBinding,
-        private val onSelectPlace: (PlacesEntity) -> Unit,
-        private val onItemClick: (PlacesEntity) -> Unit
+        private val onSelectPlace: (Place) -> Unit,
+        private val onItemClick: (Place) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        private var item: PlacesEntity? = null
+        private var item: Place? = null
 
         init {
-            binding.cardPlace.setOnClickListener {
-                item?.let(onItemClick)
-            }
-            binding.btnSelectPlace.setOnClickListener {
-                item?.let(onSelectPlace)
-            }
+            binding.cardPlace.setOnClickListener { item?.let(onItemClick) }
+            binding.btnSelectPlace.setOnClickListener { item?.let(onSelectPlace) }
         }
 
-        fun bind(place: PlacesEntity) {
+        fun bind(place: Place) {
             item = place
             binding.tvPlaceName.text = place.name
-            val categoryText = DailyActivityAdapter.categoryLabel(place.category)
-            val detailText =
-                if (place.openHours.isNotBlank()) {
-                    "$categoryText · ${place.openHours}"
-                } else {
-                    "$categoryText · ${place.address}"
-                }
-            binding.tvPlaceAddress.text = detailText
-            val ratingText = String.format(Locale.US, "%.1f ★", place.ratingAvg)
-            val priceText = DailyActivityAdapter.formatCost(place.ticketPrice)
-            binding.tvPlaceRatingPrice.text = "$ratingText · $priceText"
+            val category = DailyActivityAdapter.categoryLabel(place.category.name)
+            binding.tvPlaceAddress.text =
+                if (place.openHours.isNotBlank()) "$category · ${place.openHours}" else "$category · ${place.address}"
+            val rating = if (place.reviewCount > 0) String.format(Locale.US, "%.1f ★", place.ratingAvg) else "Chưa có đánh giá"
+            binding.tvPlaceRatingPrice.text = "$rating · ${DailyActivityAdapter.formatCost(place.ticketPrice)}"
+            binding.ivPlaceThumb.contentDescription = place.name
+            binding.ivPlaceThumb.load(place.imageUrls.firstOrNull()) {
+                crossfade(true)
+                placeholder(R.color.color_primary_tint)
+                error(R.color.color_primary_tint)
+            }
         }
     }
 
-    private object DiffCallback : DiffUtil.ItemCallback<PlacesEntity>() {
-        override fun areItemsTheSame(
-            oldItem: PlacesEntity,
-            newItem: PlacesEntity
-        ): Boolean = oldItem.placeId == newItem.placeId
+    private object DiffCallback : DiffUtil.ItemCallback<Place>() {
+        override fun areItemsTheSame(oldItem: Place, newItem: Place): Boolean = oldItem.id == newItem.id
 
-        override fun areContentsTheSame(
-            oldItem: PlacesEntity,
-            newItem: PlacesEntity
-        ): Boolean = oldItem == newItem
+        override fun areContentsTheSame(oldItem: Place, newItem: Place): Boolean = oldItem == newItem
     }
 }

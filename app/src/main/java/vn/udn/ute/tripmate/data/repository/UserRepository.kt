@@ -1,6 +1,8 @@
 package vn.udn.ute.tripmate.data.repository
 
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FieldValue
@@ -16,6 +18,7 @@ import vn.udn.ute.tripmate.data.remote.firestore.snapshotFlow
 import vn.udn.ute.tripmate.data.remote.storage.StorageUploader
 import vn.udn.ute.tripmate.model.UserProfile
 import vn.udn.ute.tripmate.utils.Constants
+import vn.udn.ute.tripmate.utils.CrashReporter
 import vn.udn.ute.tripmate.utils.FormValidator
 
 class UserRepository(
@@ -58,10 +61,21 @@ class UserRepository(
         authRepository.changePhone(oldPhone, normalized)
     }
 
-    suspend fun uploadAvatar(source: Uri): String {
-        val u = uid ?: throw IllegalStateException("Chưa đăng nhập")
-        val fileName = "avatar_${System.currentTimeMillis()}"
-        val uploaded = storageUploader.uploadImage(source, FirestorePaths.avatarStoragePath(u, fileName))
+    suspend fun uploadAvatar(source: Uri): String? {
+        val u = uid ?: return null
+        val uploaded = try {
+            withTimeout(Constants.NETWORK_TIMEOUT_MS) {
+                storageUploader.uploadImage(source, FirestorePaths.avatarStoragePath(u, "avatar_${System.currentTimeMillis()}"))
+            }
+        } catch (e: TimeoutCancellationException) {
+            CrashReporter.recordNonFatal(e)
+            return null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CrashReporter.recordNonFatal(e)
+            return null
+        }
         FirestorePaths.user(db(), u)
             .update(mapOf(FIELD_AVATAR_URL to uploaded.url, FirestorePaths.FIELD_UPDATED_AT to FieldValue.serverTimestamp()))
             .reportFailure("Ảnh đại diện")

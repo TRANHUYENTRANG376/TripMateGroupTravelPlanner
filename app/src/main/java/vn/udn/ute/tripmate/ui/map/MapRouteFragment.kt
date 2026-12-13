@@ -1,113 +1,302 @@
 package vn.udn.ute.tripmate.ui.map
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
-import androidx.core.os.bundleOf
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.Dash
+import com.google.android.gms.maps.model.Gap
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.Marker
+import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.gms.maps.model.Polyline
+import com.google.android.gms.maps.model.PolylineOptions
 import com.google.android.material.chip.Chip
-import kotlinx.coroutines.launch
-import vn.udn.ute.tripmate.data.local.repository.RouteSummary
-import vn.udn.ute.tripmate.databinding.FragmentMapRouteBinding
-import vn.udn.ute.tripmate.ui.adapter.DailyActivityAdapter
-import vn.udn.ute.tripmate.viewmodel.MapStopItem
-import vn.udn.ute.tripmate.viewmodel.MapViewModel
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.TripMateApplication
+import vn.udn.ute.tripmate.databinding.FragmentMapRouteBinding
+import vn.udn.ute.tripmate.model.Activity
+import vn.udn.ute.tripmate.model.Trip
+import vn.udn.ute.tripmate.model.UiState
+import vn.udn.ute.tripmate.ui.adapter.DailyActivityAdapter
+import vn.udn.ute.tripmate.utils.showSnackbar
+import vn.udn.ute.tripmate.viewmodel.DayRoute
+import vn.udn.ute.tripmate.viewmodel.MapViewModel
+import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
 class MapRouteFragment : Fragment() {
 
     private var _binding: FragmentMapRouteBinding? = null
     private val binding get() = _binding!!
 
-    private lateinit var viewModel: MapViewModel
+    private val factory get() = (requireActivity().application as TripMateApplication).viewModelFactory
+    private val viewModel: MapViewModel by viewModels { factory }
+    private val session: SessionViewModel by activityViewModels { factory }
 
-    private var tripId: Long = DEFAULT_TRIP_ID
-    private var totalDays: Int = DEFAULT_TOTAL_DAYS
+    private var googleMap: GoogleMap? = null
+    private val markers = HashMap<String, Marker>()
+    private var polyline: Polyline? = null
+    private var drawnKey: List<Any>? = null
+    private var currentRoute: DayRoute? = null
+    private var totalDays = 0
     private var isUpdatingDayChips = false
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    private val locationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) enableMyLocation() }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentMapRouteBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        totalDays = 0
+        val mapFragment = childFragmentManager.findFragmentById(R.id.mapContainer) as? SupportMapFragment
+            ?: SupportMapFragment.newInstance().also {
+                childFragmentManager.beginTransaction().replace(R.id.mapContainer, it).commitNow()
+            }
+        mapFragment.getMapAsync(::onMapReady)
 
-        tripId = arguments?.getLong(ARG_TRIP_ID, DEFAULT_TRIP_ID) ?: DEFAULT_TRIP_ID
-        totalDays = (arguments?.getInt(ARG_TOTAL_DAYS, DEFAULT_TOTAL_DAYS) ?: DEFAULT_TOTAL_DAYS).coerceAtLeast(1)
-        viewModel = ViewModelProvider(requireActivity(), MapViewModel.factory(requireContext()))[MapViewModel::class.java]
+        binding.btnRecenterMap.setOnClickListener {
+            viewModel.selectStop(null)
+            currentRoute?.let { fitCamera(it, animate = true) }
+        }
+        binding.btnNavigateMaps.setOnClickListener { navigateToSelectedStop() }
 
-        setupViews()
-        observeState()
-
-        val initialDay = viewModel.selectedDayIndex.value.coerceIn(1, totalDays)
-        viewModel.observeDayRoute(tripId, initialDay)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { session.currentTrip.collect(::bindTrip) }
+                launch { viewModel.selectedDay.collect(::syncSelectedDayChip) }
+                launch { viewModel.route.collect(::renderRoute) }
+                launch {
+                    combine(viewModel.route, viewModel.selectedStopId) { state, id -> state to id }
+                        .collect { (state, id) -> renderSelectedStop((state as? UiState.Success)?.data, id) }
+                }
+            }
+        }
     }
 
     override fun onDestroyView() {
+        googleMap?.setOnMarkerClickListener(null)
+        googleMap = null
+        markers.clear()
+        polyline = null
+        drawnKey = null
         super.onDestroyView()
-        binding.staticMapPinView.onPinClick = null
         _binding = null
     }
 
-    private fun setupViews() {
-        buildDayChips()
-
-        binding.staticMapPinView.onPinClick = { pin ->
-            viewModel.selectPin(pin.id)
+    private fun onMapReady(map: GoogleMap) {
+        if (_binding == null) return
+        googleMap = map
+        val density = resources.displayMetrics.density
+        map.setPadding(0, (MAP_TOP_PADDING_DP * density).toInt(), 0, (MAP_BOTTOM_PADDING_DP * density).toInt())
+        map.uiSettings.isMapToolbarEnabled = false
+        map.uiSettings.isMyLocationButtonEnabled = false
+        map.setOnMarkerClickListener { marker ->
+            viewModel.selectStop(marker.tag as? String)
+            false
         }
-
-        binding.btnRecenterMap.setOnClickListener {
-            viewModel.selectPin(null)
-            val pins = viewModel.mapPins.value
-            binding.staticMapPinView.setPins(pins)
-        }
-
-        binding.btnNavigateMaps.setOnClickListener {
-            openGoogleMapsForSelectedStop()
+        drawnKey = null
+        currentRoute?.let(::drawRoute)
+        if (hasLocationPermission()) {
+            enableMyLocation()
+        } else {
+            locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         }
     }
 
-    private fun buildDayChips() {
-        binding.cgMapDays.removeAllViews()
-        val checked = intArrayOf(android.R.attr.state_checked)
-        val unchecked = intArrayOf()
-        val bgColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFF0F7A63.toInt(), 0xFFFFFFFF.toInt())
-            )
-        val textColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFFFFFFFF.toInt(), 0xFF0F172A.toInt())
-            )
-        val strokeColors =
-            ColorStateList(
-                arrayOf(checked, unchecked),
-                intArrayOf(0xFF0F7A63.toInt(), 0xFFE5E7EB.toInt())
-            )
+    private fun bindTrip(trip: Trip?) {
+        viewModel.bind(trip?.id)
+        binding.hsvMapDays.isVisible = trip != null
+        if (trip == null) {
+            totalDays = 0
+            binding.cgMapDays.removeAllViews()
+            binding.tvMapHeaderTitle.text = "Chưa có chuyến đi nào"
+            return
+        }
+        val days = (ChronoUnit.DAYS.between(trip.startDate, trip.endDate) + 1).toInt().coerceAtLeast(1)
+        if (days != totalDays) {
+            totalDays = days
+            buildDayChips(days)
+            if (viewModel.selectedDay.value > days) viewModel.selectDay(1)
+            syncSelectedDayChip(viewModel.selectedDay.value)
+        }
+    }
 
-        for (day in 1..totalDays) {
-            val chip =
-                Chip(requireContext()).apply {
+    private fun renderRoute(state: UiState<DayRoute>) {
+        val day = viewModel.selectedDay.value
+        val destination = session.currentTrip.value?.destination.orEmpty()
+        val route = (state as? UiState.Success)?.data
+        currentRoute = route
+        when {
+            route != null -> {
+                val km = String.format(VN_LOCALE, "%.1f", route.distanceKm)
+                binding.tvMapHeaderTitle.text = "Ngày $day · $destination (${route.stops.size} điểm)"
+                binding.tvRouteTitle.text = "Lộ trình Ngày $day · $km km"
+                binding.tvRouteSummary.text = if (route.isFallback) {
+                    "$km km · Ước tính ${route.durationMin} phút (số đã lưu, chưa tải được đường đi)"
+                } else {
+                    "$km km · Ước tính ${route.durationMin} phút"
+                }
+                drawRoute(route)
+            }
+            state is UiState.Error -> {
+                binding.tvRouteTitle.text = "Không tải được lộ trình"
+                binding.tvRouteSummary.text = state.message
+                clearMap()
+            }
+            state is UiState.Empty -> {
+                binding.tvMapHeaderTitle.text = if (destination.isBlank()) "Ngày $day" else "Ngày $day · $destination"
+                binding.tvRouteTitle.text = "Lộ trình Ngày $day"
+                binding.tvRouteSummary.text = "Chưa có điểm nào có tọa độ trong ngày này"
+                clearMap()
+            }
+            else -> binding.tvRouteSummary.text = getString(R.string.state_loading)
+        }
+    }
+
+    private fun drawRoute(route: DayRoute) {
+        val map = googleMap ?: return
+        val key = route.stops.map { listOf(it.id, it.orderIndex, it.lat, it.lng) } + listOf(route.polyline.size, route.isFallback)
+        if (key == drawnKey) return
+        val shouldFit = drawnKey == null || drawnKey?.size != key.size
+        clearMap()
+        drawnKey = key
+        val primary = ContextCompat.getColor(requireContext(), R.color.color_primary)
+        route.stops.forEach { stop ->
+            map.addMarker(
+                MarkerOptions()
+                    .position(com.google.android.gms.maps.model.LatLng(stop.lat, stop.lng))
+                    .title("${stop.orderIndex}. ${stop.title}")
+                    .snippet(DailyActivityAdapter.formatMinutes(stop.startTimeMin))
+                    .icon(BitmapDescriptorFactory.defaultMarker(MARKER_HUE))
+            )?.let { marker ->
+                marker.tag = stop.id
+                markers[stop.id] = marker
+            }
+        }
+        if (route.polyline.size >= 2) {
+            val options = PolylineOptions()
+                .addAll(route.polyline)
+                .color(primary)
+                .width(POLYLINE_WIDTH_DP * resources.displayMetrics.density)
+            if (route.isFallback) options.pattern(listOf(Dash(DASH_PX), Gap(GAP_PX)))
+            polyline = map.addPolyline(options)
+        }
+        if (shouldFit) fitCamera(route, animate = false)
+    }
+
+    private fun clearMap() {
+        markers.values.forEach(Marker::remove)
+        markers.clear()
+        polyline?.remove()
+        polyline = null
+        drawnKey = null
+    }
+
+    private fun fitCamera(route: DayRoute, animate: Boolean) {
+        val map = googleMap ?: return
+        val points = route.polyline.ifEmpty { route.stops.map { com.google.android.gms.maps.model.LatLng(it.lat, it.lng) } }
+        if (points.isEmpty()) return
+        val update = if (points.size == 1) {
+            CameraUpdateFactory.newLatLngZoom(points.first(), SINGLE_STOP_ZOOM)
+        } else {
+            val bounds = LatLngBounds.builder().apply { points.forEach(::include) }.build()
+            CameraUpdateFactory.newLatLngBounds(bounds, (BOUNDS_PADDING_DP * resources.displayMetrics.density).toInt())
+        }
+        try {
+            if (animate) map.animateCamera(update) else map.moveCamera(update)
+        } catch (_: IllegalStateException) {
+            map.setOnMapLoadedCallback { googleMap?.moveCamera(update) }
+        }
+    }
+
+    private fun renderSelectedStop(route: DayRoute?, selectedId: String?) {
+        val stop = route?.stops?.firstOrNull { it.id == selectedId }
+        binding.cardSelectedStop.isVisible = stop != null
+        binding.tvEmptyMapStop.isVisible = stop == null
+        binding.btnNavigateMaps.isEnabled = route?.stops?.isNotEmpty() == true
+        markers.forEach { (id, marker) ->
+            marker.setIcon(BitmapDescriptorFactory.defaultMarker(if (id == selectedId) SELECTED_MARKER_HUE else MARKER_HUE))
+        }
+        if (stop == null) return
+        binding.ivSelectedStopThumb.setImageResource(R.drawable.ic_nav_map)
+        binding.tvSelectedStopOrderTime.text = "Điểm ${stop.orderIndex} · ${DailyActivityAdapter.formatMinutes(stop.startTimeMin)}"
+        binding.tvSelectedStopName.text = stop.title
+        binding.tvSelectedStopMeta.text = if (stop.orderIndex <= 1) {
+            stop.location.ifBlank { "Điểm đầu ngày" }
+        } else {
+            "Cách ${String.format(VN_LOCALE, "%.1f", stop.distanceFromPrevKm)} km · ${stop.travelFromPrevMin}p"
+        }
+    }
+
+    private fun navigateToSelectedStop() {
+        val route = currentRoute ?: return
+        val stop: Activity = route.stops.firstOrNull { it.id == viewModel.selectedStopId.value } ?: route.stops.firstOrNull() ?: return
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${stop.lat},${stop.lng}"))
+            .setPackage(GOOGLE_MAPS_PACKAGE)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${stop.lat},${stop.lng}?q=${stop.lat},${stop.lng}(${Uri.encode(stop.title)})")))
+            } catch (_: ActivityNotFoundException) {
+                binding.root.showSnackbar("Không tìm thấy ứng dụng bản đồ để dẫn đường")
+            }
+        }
+    }
+
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("MissingPermission")
+    private fun enableMyLocation() {
+        if (hasLocationPermission()) googleMap?.isMyLocationEnabled = true
+    }
+
+    private fun buildDayChips(days: Int) {
+        val context = requireContext()
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val primary = ContextCompat.getColor(context, R.color.color_primary)
+        val bgColors = ColorStateList(states, intArrayOf(primary, ContextCompat.getColor(context, R.color.color_bg_surface)))
+        val textColors = ColorStateList(
+            states,
+            intArrayOf(ContextCompat.getColor(context, R.color.color_text_on_primary), ContextCompat.getColor(context, R.color.color_text_primary))
+        )
+        val strokeColors = ColorStateList(states, intArrayOf(primary, ContextCompat.getColor(context, R.color.color_divider)))
+        val density = resources.displayMetrics.density
+        isUpdatingDayChips = true
+        binding.cgMapDays.removeAllViews()
+        for (day in 1..days) {
+            binding.cgMapDays.addView(
+                Chip(context).apply {
                     id = View.generateViewId()
                     tag = day
                     text = "Ngày $day"
@@ -116,57 +305,17 @@ class MapRouteFragment : Fragment() {
                     chipBackgroundColor = bgColors
                     setTextColor(textColors)
                     chipStrokeColor = strokeColors
-                    chipStrokeWidth = resources.displayMetrics.density
-                    chipCornerRadius = 18f * resources.displayMetrics.density
+                    chipStrokeWidth = density
+                    chipCornerRadius = CHIP_RADIUS_DP * density
                 }
-            binding.cgMapDays.addView(chip)
+            )
         }
-
+        isUpdatingDayChips = false
         binding.cgMapDays.setOnCheckedStateChangeListener { group, checkedIds ->
             if (isUpdatingDayChips) return@setOnCheckedStateChangeListener
-            val checkedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
-            val chipView =
-                (0 until group.childCount)
-                    .map { group.getChildAt(it) }
-                    .firstOrNull { it.id == checkedId }
-            val dayIndex = (chipView?.tag as? Int) ?: return@setOnCheckedStateChangeListener
-            viewModel.selectDay(tripId, dayIndex)
-        }
-    }
-
-    private fun observeState() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.selectedDayIndex.collect { day ->
-                        syncSelectedDayChip(day)
-                        renderRouteSummary(day, viewModel.routeSummary.value)
-                    }
-                }
-                launch {
-                    viewModel.mapPins.collect { pins ->
-                        binding.staticMapPinView.setPins(pins)
-                    }
-                }
-                launch {
-                    viewModel.routeSummary.collect { summary ->
-                        renderRouteSummary(viewModel.selectedDayIndex.value, summary)
-                    }
-                }
-                launch {
-                    viewModel.selectedPinActivity.collect { stop ->
-                        renderSelectedStop(stop)
-                    }
-                }
-                launch {
-                    viewModel.errorMessage.collect { message ->
-                        if (message != null) {
-                            Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-                            viewModel.consumeError()
-                        }
-                    }
-                }
-            }
+            val checkedId = checkedIds.firstOrNull()
+            val chip = (0 until group.childCount).map(group::getChildAt).firstOrNull { it.id == checkedId }
+            (chip?.tag as? Int)?.let(viewModel::selectDay)
         }
     }
 
@@ -175,99 +324,27 @@ class MapRouteFragment : Fragment() {
         try {
             for (i in 0 until binding.cgMapDays.childCount) {
                 val child = binding.cgMapDays.getChildAt(i)
-                if ((child.tag as? Int) == dayIndex) {
-                    if (binding.cgMapDays.checkedChipId != child.id) {
-                        binding.cgMapDays.check(child.id)
-                    }
-                    break
-                }
+                if ((child.tag as? Int) == dayIndex && binding.cgMapDays.checkedChipId != child.id) binding.cgMapDays.check(child.id)
             }
         } finally {
             isUpdatingDayChips = false
         }
     }
 
-    private fun renderRouteSummary(
-        dayIndex: Int,
-        summary: RouteSummary
-    ) {
-        val formattedKm = String.format(VN_LOCALE, "%.1f", summary.totalDistanceKm)
-        binding.tvMapHeaderTitle.text = "Ngày $dayIndex · Đà Nẵng (${summary.stopCount} điểm)"
-        binding.tvRouteTitle.text = "Lộ trình Ngày $dayIndex · $formattedKm km"
-        binding.tvRouteSummary.text = "$formattedKm km · Ước tính ${summary.totalDurationMin} phút lái xe"
-    }
-
-    private fun renderSelectedStop(stop: MapStopItem?) {
-        if (stop == null) {
-            binding.cardSelectedStop.visibility = View.GONE
-            binding.tvEmptyMapStop.visibility = View.VISIBLE
-            binding.btnNavigateMaps.isEnabled = false
-            return
-        }
-        binding.cardSelectedStop.visibility = View.VISIBLE
-        binding.tvEmptyMapStop.visibility = View.GONE
-        binding.btnNavigateMaps.isEnabled = stop.hasValidCoordinates
-
-        val activity = stop.activity
-        val startTime = DailyActivityAdapter.formatMinutes(activity.startTimeMin)
-        binding.tvSelectedStopOrderTime.text = "Điểm ${activity.orderIndex} · $startTime"
-        binding.tvSelectedStopName.text = activity.title
-
-        val costLabel = DailyActivityAdapter.formatCost(activity.costEstimate)
-        val distanceLabel =
-            if (activity.orderIndex <= 1) {
-                "Điểm xuất phát"
-            } else {
-                val km = String.format(VN_LOCALE, "%.1f", activity.distanceFromPrevKm)
-                "Cách $km km · ${activity.travelFromPrevMin}p"
-            }
-        binding.tvSelectedStopMeta.text = "$distanceLabel · $costLabel"
-    }
-
-    private fun openGoogleMapsForSelectedStop() {
-        val stop =
-            viewModel.selectedPinActivity.value?.takeIf { it.hasValidCoordinates }
-                ?: viewModel.stops.value.firstOrNull { it.hasValidCoordinates }
-
-        if (stop == null) {
-            Toast.makeText(requireContext(), "Điểm dừng chưa có tọa độ bản đồ", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val lat = stop.lat!!
-        val lng = stop.lng!!
-        val name = stop.place?.name ?: stop.activity.title
-        val uri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(name)})")
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-
-        try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(
-                requireContext(),
-                "Không tìm thấy ứng dụng bản đồ để dẫn đường",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
     companion object {
-        private const val ARG_TRIP_ID = "arg_trip_id"
-        private const val ARG_TOTAL_DAYS = "arg_total_days"
-        private const val DEFAULT_TRIP_ID = 1L
-        private const val DEFAULT_TOTAL_DAYS = 5
+        private const val GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps"
+        private const val MARKER_HUE = 165f
+        private const val SELECTED_MARKER_HUE = BitmapDescriptorFactory.HUE_ORANGE
+        private const val POLYLINE_WIDTH_DP = 5f
+        private const val DASH_PX = 24f
+        private const val GAP_PX = 14f
+        private const val SINGLE_STOP_ZOOM = 15f
+        private const val BOUNDS_PADDING_DP = 48
+        private const val MAP_TOP_PADDING_DP = 116
+        private const val MAP_BOTTOM_PADDING_DP = 16
+        private const val CHIP_RADIUS_DP = 18f
         private val VN_LOCALE: Locale = Locale.forLanguageTag("vi-VN")
 
-        fun newInstance(
-            tripId: Long,
-            totalDays: Int = DEFAULT_TOTAL_DAYS
-        ): MapRouteFragment =
-            MapRouteFragment().apply {
-                arguments =
-                    bundleOf(
-                        ARG_TRIP_ID to tripId,
-                        ARG_TOTAL_DAYS to totalDays
-                    )
-            }
+        fun newInstance(): MapRouteFragment = MapRouteFragment()
     }
 }

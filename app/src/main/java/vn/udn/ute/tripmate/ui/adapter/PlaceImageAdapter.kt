@@ -1,99 +1,61 @@
 package vn.udn.ute.tripmate.ui.adapter
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import vn.udn.ute.tripmate.data.local.entity.PlaceImagesEntity
+import coil.load
+import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.databinding.ItemPlaceImageBinding
 
 class PlaceImageAdapter(
-    private val onImageClick: (PlaceImagesEntity, Int) -> Unit = { _, _ -> }
-) : ListAdapter<PlaceImagesEntity, PlaceImageAdapter.PlaceImageViewHolder>(DiffCallback) {
+    private val onImageClick: (String, Int) -> Unit = { _, _ -> }
+) : ListAdapter<String, PlaceImageAdapter.PlaceImageViewHolder>(DiffCallback) {
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): PlaceImageViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaceImageViewHolder {
         val binding = ItemPlaceImageBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return PlaceImageViewHolder(binding, onImageClick)
     }
 
-    override fun onBindViewHolder(
-        holder: PlaceImageViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: PlaceImageViewHolder, position: Int) {
         holder.bind(getItem(position))
     }
 
     class PlaceImageViewHolder(
         private val binding: ItemPlaceImageBinding,
-        private val onImageClick: (PlaceImagesEntity, Int) -> Unit
+        private val onImageClick: (String, Int) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        private var item: PlaceImagesEntity? = null
+        private var item: String? = null
 
         init {
             binding.cardPlaceImage.setOnClickListener {
-                val current = item ?: return@setOnClickListener
+                val url = item ?: return@setOnClickListener
                 val pos = bindingAdapterPosition
-                if (pos != RecyclerView.NO_POSITION) {
-                    onImageClick(current, pos)
-                }
+                if (pos != RecyclerView.NO_POSITION) onImageClick(url, pos)
             }
         }
 
-        fun bind(image: PlaceImagesEntity) {
-            item = image
-            val drawableResId = resolveDrawableResId(image.imageResOrPath)
-            if (drawableResId != 0) {
-                binding.ivPlaceImage.setImageResource(drawableResId)
-                binding.ivPlaceImagePlaceholder.visibility = View.GONE
-            } else {
-                binding.ivPlaceImage.setImageDrawable(null)
-                binding.ivPlaceImage.setBackgroundColor(COLOR_PLACEHOLDER_BG)
-                binding.ivPlaceImagePlaceholder.visibility = View.VISIBLE
+        fun bind(url: String) {
+            item = url
+            binding.ivPlaceImagePlaceholder.isVisible = true
+            binding.ivPlaceImage.load(url) {
+                crossfade(true)
+                placeholder(R.color.color_primary_tint_2)
+                error(R.color.color_primary_tint_2)
+                listener(
+                    onSuccess = { _, _ -> binding.ivPlaceImagePlaceholder.isVisible = false },
+                    onError = { _, _ -> binding.ivPlaceImagePlaceholder.isVisible = true }
+                )
             }
-        }
-
-        private fun resolveDrawableResId(rawPath: String): Int {
-            val cleaned =
-                rawPath
-                    .trim()
-                    .removePrefix("@drawable/")
-                    .removePrefix("drawable/")
-            if (cleaned.isEmpty() || cleaned.contains("/") || cleaned.contains(":")) {
-                return 0
-            }
-            val resourceName = cleaned.substringBeforeLast(".")
-            if (resourceName.isEmpty()) return 0
-            val context = binding.root.context
-            return context.resources.getIdentifier(resourceName, "drawable", context.packageName)
         }
     }
 
-    private object DiffCallback : DiffUtil.ItemCallback<PlaceImagesEntity>() {
-        override fun areItemsTheSame(
-            oldItem: PlaceImagesEntity,
-            newItem: PlaceImagesEntity
-        ): Boolean =
-            if (oldItem.imageId != 0L && newItem.imageId != 0L) {
-                oldItem.imageId == newItem.imageId
-            } else {
-                oldItem.placeId == newItem.placeId &&
-                    oldItem.sortOrder == newItem.sortOrder &&
-                    oldItem.imageResOrPath == newItem.imageResOrPath
-            }
+    private object DiffCallback : DiffUtil.ItemCallback<String>() {
+        override fun areItemsTheSame(oldItem: String, newItem: String): Boolean = oldItem == newItem
 
-        override fun areContentsTheSame(
-            oldItem: PlaceImagesEntity,
-            newItem: PlaceImagesEntity
-        ): Boolean = oldItem == newItem
-    }
-
-    companion object {
-        private const val COLOR_PLACEHOLDER_BG = 0xFFEAF5F2.toInt()
+        override fun areContentsTheSame(oldItem: String, newItem: String): Boolean = oldItem == newItem
     }
 }

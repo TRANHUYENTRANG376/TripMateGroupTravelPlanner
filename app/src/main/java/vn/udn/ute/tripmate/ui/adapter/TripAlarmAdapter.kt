@@ -2,56 +2,48 @@ package vn.udn.ute.tripmate.ui.adapter
 
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.materialswitch.MaterialSwitch
-import vn.udn.ute.tripmate.data.local.entity.TripAlarmsEntity
+import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.data.repository.PrepRepository
 import vn.udn.ute.tripmate.databinding.ItemAlarmBinding
+import vn.udn.ute.tripmate.model.TripAlarm
 
 fun MaterialSwitch.applyBrandTint() {
-    val checked = intArrayOf(android.R.attr.state_checked)
-    val unchecked = intArrayOf()
-    trackTintList =
-        ColorStateList(
-            arrayOf(checked, unchecked),
-            intArrayOf(0xFF0F7A63.toInt(), 0xFFD1D5DB.toInt())
+    val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+    trackTintList = ColorStateList(
+        states,
+        intArrayOf(ContextCompat.getColor(context, R.color.color_primary), ContextCompat.getColor(context, R.color.color_divider))
+    )
+    thumbTintList = ColorStateList(
+        states,
+        intArrayOf(
+            ContextCompat.getColor(context, R.color.color_text_on_primary),
+            ContextCompat.getColor(context, R.color.color_text_secondary)
         )
-    thumbTintList =
-        ColorStateList(
-            arrayOf(checked, unchecked),
-            intArrayOf(0xFFFFFFFF.toInt(), 0xFF6B7280.toInt())
-        )
+    )
 }
 
 class TripAlarmAdapter(
-    private val onToggle: (TripAlarmsEntity, Boolean) -> Unit,
-    private val onCustomize: (TripAlarmsEntity) -> Unit
-) : ListAdapter<TripAlarmsEntity, TripAlarmAdapter.AlarmViewHolder>(DiffCallback) {
+    private val onToggle: (TripAlarm, Boolean) -> Unit,
+    private val onCustomize: (TripAlarm) -> Unit
+) : ListAdapter<TripAlarm, TripAlarmAdapter.AlarmViewHolder>(DiffCallback) {
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): AlarmViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AlarmViewHolder {
         val binding = ItemAlarmBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return AlarmViewHolder(binding, onToggle, onCustomize)
     }
 
-    override fun onBindViewHolder(
-        holder: AlarmViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: AlarmViewHolder, position: Int) {
         holder.bindFull(getItem(position))
     }
 
-    override fun onBindViewHolder(
-        holder: AlarmViewHolder,
-        position: Int,
-        payloads: MutableList<Any>
-    ) {
+    override fun onBindViewHolder(holder: AlarmViewHolder, position: Int, payloads: MutableList<Any>) {
         val changes = payloads.filterIsInstance<AlarmChange>()
         if (changes.isEmpty()) {
             holder.bindFull(getItem(position))
@@ -63,31 +55,26 @@ class TripAlarmAdapter(
         if (changes.any { it.timeChanged }) holder.bindTime(item)
     }
 
-    data class AlarmChange(
-        val enabledChanged: Boolean,
-        val timeChanged: Boolean
-    )
+    data class AlarmChange(val enabledChanged: Boolean, val timeChanged: Boolean)
 
     class AlarmViewHolder(
         private val binding: ItemAlarmBinding,
-        private val onToggle: (TripAlarmsEntity, Boolean) -> Unit,
-        private val onCustomize: (TripAlarmsEntity) -> Unit
+        private val onToggle: (TripAlarm, Boolean) -> Unit,
+        private val onCustomize: (TripAlarm) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        private var item: TripAlarmsEntity? = null
+        private var item: TripAlarm? = null
 
         init {
             binding.swAlarmEnabled.applyBrandTint()
-            binding.btnCustomizeTime.setOnClickListener {
-                item?.let(onCustomize)
-            }
+            binding.btnCustomizeTime.setOnClickListener { item?.let(onCustomize) }
         }
 
-        fun updateItem(alarm: TripAlarmsEntity) {
+        fun updateItem(alarm: TripAlarm) {
             item = alarm
         }
 
-        fun bindFull(alarm: TripAlarmsEntity) {
+        fun bindFull(alarm: TripAlarm) {
             item = alarm
             binding.tvAlarmDay.text = "Ngày ${alarm.dayIndex}"
             binding.tvFirstActivity.text = alarm.firstActivityTitle
@@ -95,45 +82,33 @@ class TripAlarmAdapter(
             bindEnabled(alarm)
         }
 
-        fun bindTime(alarm: TripAlarmsEntity) {
+        fun bindTime(alarm: TripAlarm) {
             binding.tvAlarmTime.text = PrepRepository.formatTime(alarm.wakeUpTimeMin)
             binding.tvDepartTime.text = "Xuất phát ${PrepRepository.formatTime(alarm.departTimeMin)}"
-            binding.tvManualBadge.visibility = if (alarm.isManual) View.VISIBLE else View.GONE
+            binding.tvManualBadge.isVisible = alarm.isManual
         }
 
-        fun bindEnabled(alarm: TripAlarmsEntity) {
+        fun bindEnabled(alarm: TripAlarm) {
             binding.swAlarmEnabled.setOnCheckedChangeListener(null)
             binding.swAlarmEnabled.isChecked = alarm.isEnabled
-            binding.swAlarmEnabled.setOnCheckedChangeListener { _, checked ->
-                item?.let { onToggle(it, checked) }
-            }
+            binding.swAlarmEnabled.contentDescription = "Báo thức Ngày ${alarm.dayIndex}"
+            binding.swAlarmEnabled.setOnCheckedChangeListener { _, checked -> item?.let { onToggle(it, checked) } }
         }
     }
 
-    private object DiffCallback : DiffUtil.ItemCallback<TripAlarmsEntity>() {
-        override fun areItemsTheSame(
-            oldItem: TripAlarmsEntity,
-            newItem: TripAlarmsEntity
-        ): Boolean = oldItem.alarmId == newItem.alarmId
+    private object DiffCallback : DiffUtil.ItemCallback<TripAlarm>() {
+        override fun areItemsTheSame(oldItem: TripAlarm, newItem: TripAlarm): Boolean = oldItem.id == newItem.id
 
-        override fun areContentsTheSame(
-            oldItem: TripAlarmsEntity,
-            newItem: TripAlarmsEntity
-        ): Boolean = oldItem == newItem
+        override fun areContentsTheSame(oldItem: TripAlarm, newItem: TripAlarm): Boolean = oldItem == newItem
 
-        override fun getChangePayload(
-            oldItem: TripAlarmsEntity,
-            newItem: TripAlarmsEntity
-        ): Any? {
+        override fun getChangePayload(oldItem: TripAlarm, newItem: TripAlarm): Any? {
             val enabledChanged = oldItem.isEnabled != newItem.isEnabled
-            val timeChanged =
-                oldItem.wakeUpTimeMin != newItem.wakeUpTimeMin ||
-                    oldItem.departTimeMin != newItem.departTimeMin ||
-                    oldItem.isManual != newItem.isManual
-            val otherChanged =
-                oldItem.dayIndex != newItem.dayIndex ||
-                    oldItem.firstActivityTitle != newItem.firstActivityTitle ||
-                    oldItem.alarmDate != newItem.alarmDate
+            val timeChanged = oldItem.wakeUpTimeMin != newItem.wakeUpTimeMin ||
+                oldItem.departTimeMin != newItem.departTimeMin ||
+                oldItem.isManual != newItem.isManual
+            val otherChanged = oldItem.dayIndex != newItem.dayIndex ||
+                oldItem.firstActivityTitle != newItem.firstActivityTitle ||
+                oldItem.alarmDateMillis != newItem.alarmDateMillis
             if (otherChanged || (!enabledChanged && !timeChanged)) return null
             return AlarmChange(enabledChanged = enabledChanged, timeChanged = timeChanged)
         }
