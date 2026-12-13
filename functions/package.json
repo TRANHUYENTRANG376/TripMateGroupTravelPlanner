@@ -1,0 +1,23 @@
+{
+  "name": "tripmate-functions",
+  "private": true,
+  "description": "Cloud Functions của TripMate V7.1 (DAC_TA_V7 Mục 5.6, 12.6). P7 (Trang): generateItinerary, deleteTrip.",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "24"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && firebase emulators:exec --only firestore,storage --project demo-tripmate \"node --test --test-concurrency=1 \\\"test/**/*.test.mjs\\\"\"",
+    "test:unit": "npm run build && node --test test/itinerary.test.mjs test/balance.test.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "14.6.0",
+    "firebase-functions": "7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "firebase-tools": "15.39.0",
+    "typescript": "7.0.2"
+  }
+}

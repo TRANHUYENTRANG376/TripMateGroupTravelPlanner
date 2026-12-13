@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "531578165757",
+    "project_id": "tripmategrouptravelplanner",
+    "storage_bucket": "tripmategrouptravelplanner.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:531578165757:android:2e3fa171b91f645d432194",
+        "android_client_info": {
+          "package_name": "vn.udn.ute.tripmate"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "531578165757-bimdp8lbtv8eo413t9n99l0u72387fna.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "vn.udn.ute.tripmate",
+            "certificate_hash": "d18c6643b4c5f61fbc4e14ece2745594bb31587d"
+          }
+        },
+        {
+          "client_id": "531578165757-55b9p3m8lkg43pp5u3li1ns5a4ti7t86.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB-qKgT8lUS1IrheWFAQuAfwVN93y0ZC_k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "531578165757-55b9p3m8lkg43pp5u3li1ns5a4ti7t86.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "tripmate-rules-tests",
+  "private": true,
+  "description": "Kiểm thử Security Rules R-01 đến R-16 trên Firebase Emulator (DAC_TA_V7 Mục 7.5, 12.9).",
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.mjs\"",
+    "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-tripmate \"npm test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.0",
+    "firebase-tools": "15.39.0"
+  }
+}

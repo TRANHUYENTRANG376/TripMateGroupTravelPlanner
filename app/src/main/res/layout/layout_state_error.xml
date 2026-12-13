@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trạng thái UiState.Error dùng chung (DAC_TA_V7 Mục 6, frame 37; Mục 12.2: mất mạng
+     hiển thị lỗi có nút Thử lại). Gán thông điệp qua tvErrorMessage, bắt sự kiện btnRetry. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutStateError"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_bg_screen"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/tvErrorMessage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxWidth="600dp"
+        android:text="@string/state_error_default"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="@color/color_text_primary" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRetry"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:minHeight="48dp"
+        android:text="@string/action_retry" />
+
+</LinearLayout>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trạng thái UiState.Loading dùng chung (DAC_TA_V7 Mục 6, frame 36). Nhúng bằng <include>. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutStateSkeleton"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_bg_screen"
+    android:contentDescription="@string/state_loading"
+    android:importantForAccessibility="yes"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <View
+        android:layout_width="160dp"
+        android:layout_height="20dp"
+        android:background="@drawable/bg_skeleton_block"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="96dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_skeleton_block"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="96dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_skeleton_block"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="96dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_skeleton_block"
+        android:importantForAccessibility="no" />
+
+</LinearLayout>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trạng thái UiState.Empty dùng chung (DAC_TA_V7 Mục 6, frame 37; Mục 3.3:
+     currentTripId == null hiển thị "Chưa có chuyến đi nào"). Đổi chữ qua tvEmptyMessage. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutStateEmpty"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_bg_screen"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <ImageView
+        android:id="@+id/ivEmptyIcon"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_nav_explore"
+        android:tint="@color/color_text_hint" />
+
+    <TextView
+        android:id="@+id/tvEmptyMessage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:maxWidth="600dp"
+        android:text="@string/state_empty_no_trip"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="@color/color_text_primary" />
+
+</LinearLayout>
