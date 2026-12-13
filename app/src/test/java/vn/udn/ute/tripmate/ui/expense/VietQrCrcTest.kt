@@ -1,8 +1,6 @@
 package vn.udn.ute.tripmate.ui.expense
-
 import org.junit.Assert.assertEquals
 import org.junit.Test
-
 class VietQrCrcTest {
 
     @Test fun crc16CuaChuoiKiemChuan() = assertEquals(0x29B1, VietQrPayload.crc16("123456789"))
