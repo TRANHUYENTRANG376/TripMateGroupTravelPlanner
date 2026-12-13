@@ -12,15 +12,20 @@ import vn.udn.ute.tripmate.data.local.entity.TripAlarmsEntity
 import vn.udn.ute.tripmate.data.local.entity.TripsEntity
 import vn.udn.ute.tripmate.utils.AlarmScheduler
 import vn.udn.ute.tripmate.utils.AlarmSyncPlanner
-import java.util.Calendar
-import java.util.Locale
+import vn.udn.ute.tripmate.utils.AlarmTime
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+
 
 class PrepRepository(
     context: Context,
     private val prepConfigsDao: PrepConfigsDao,
     private val tripAlarmsDao: TripAlarmsDao,
     private val tripActivitiesDao: TripActivitiesDao,
-    private val tripsDao: TripsDao
+    private val tripsDao: TripsDao,
+
+    private val clock: Clock = Clock.system(AlarmTime.VN_ZONE)
 ) {
     private val appContext = context.applicationContext
 
@@ -62,24 +67,7 @@ class PrepRepository(
         val trip = tripsDao.getTripById(tripId) ?: return 0
         val existing = tripAlarmsDao.getAlarmsOnce(tripId, userId)
         val activityByDay = tripActivitiesDao.getFirstActivitiesByTrip(tripId).associateBy { it.dayIndex }
-
-        val planned =
-            AlarmSyncPlanner.plan(
-                existing = existing.map { it.toDayAlarm() },
-                firstActivities = activityByDay.values.map { it.toFirstActivity() },
-                prep = config.toPrepSettings()
-            )
-
-        val existingByDay = existing.associateBy { it.dayIndex }
-        var updatedDays = 0
-        for (day in planned) {
-            val activity = activityByDay[day.dayIndex] ?: continue
-            val current = existingByDay[day.dayIndex]
-            if (day.isManual || current?.isManual == true) continue
-            persistPlanned(trip, userId, current, day, activity)
-            updatedDays++
-        }
-        return updatedDays
+        return applySync(trip, userId, existing, activityByDay, config)
     }
 
     suspend fun syncAlarmForDay(
@@ -94,17 +82,46 @@ class PrepRepository(
         if (!config.autoAlarmEnabled) return false
 
         val trip = tripsDao.getTripById(tripId) ?: return false
-        val activity = tripActivitiesDao.getFirstActivityOfDay(tripId, dayNumber) ?: return false
 
-        val planned =
-            AlarmSyncPlanner.planDay(
-                existing = existing?.toDayAlarm(),
-                firstActivity = activity.toFirstActivity(),
-                prep = config.toPrepSettings()
-            ) ?: return false
+        val activity = tripActivitiesDao.getFirstActivityOfDay(tripId, dayNumber)
+        val activityByDay = listOfNotNull(activity).associateBy { it.dayIndex }
+        return applySync(trip, userId, listOfNotNull(existing), activityByDay, config) > 0
+    }
 
-        persistPlanned(trip, userId, existing, planned, activity)
-        return true
+
+    private suspend fun applySync(
+        trip: TripsEntity,
+        userId: Long,
+        existing: List<TripAlarmsEntity>,
+        activityByDay: Map<Int, TripActivitiesEntity>,
+        config: PrepConfigsEntity
+    ): Int {
+        val result =
+            AlarmSyncPlanner.sync(
+                existing = existing.map { it.toDayAlarm() },
+                firstActivities = activityByDay.values.map { it.toFirstActivity() },
+                prep = config.toPrepSettings(),
+                tripStart = trip.startLocalDate(),
+                nowMillis = clock.millis(),
+                lodgingLat = trip.lodgingLat,
+                lodgingLng = trip.lodgingLng,
+                zone = clock.zone
+            )
+        val existingByDay = existing.associateBy { it.dayIndex }
+        var changedDays = 0
+        for (day in result.upserts) {
+            val activity = activityByDay[day.dayIndex] ?: continue
+            persistPlanned(trip, userId, existingByDay[day.dayIndex], day, activity)
+            changedDays++
+        }
+        for (dayIndex in result.cancelledDays) {
+            val current = existingByDay[dayIndex] ?: continue
+            if (current.isManual) continue
+            tripAlarmsDao.deleteAlarm(current.alarmId)
+            AlarmScheduler.cancel(appContext, current.tripId.toString(), current.alarmId.toString())
+            changedDays++
+        }
+        return changedDays
     }
 
     fun observeAlarms(
@@ -146,7 +163,7 @@ class PrepRepository(
                 tripId = trip.tripId,
                 userId = userId,
                 dayIndex = planned.dayIndex,
-                alarmDate = alarmDateFor(trip.startDate, planned.dayIndex, planned.isWakePrevDay),
+                alarmDate = AlarmTime.alarmDateMillis(trip.startLocalDate(), planned.dayIndex, planned.isWakePrevDay, clock.zone),
                 wakeUpTimeMin = planned.wakeUpMin,
                 departTimeMin = planned.departMin,
                 firstActivityTitle = activity.title,
@@ -168,20 +185,25 @@ class PrepRepository(
         alarm: TripAlarmsEntity,
         tripTitle: String
     ) {
-        val triggerAtMillis = triggerAtMillis(alarm.alarmDate, alarm.wakeUpTimeMin)
-        if (alarm.isEnabled && triggerAtMillis > System.currentTimeMillis()) {
+        val triggerAtMillis = AlarmTime.triggerAtMillis(alarm.alarmDate, alarm.wakeUpTimeMin, clock.zone)
+        if (AlarmTime.shouldSchedule(alarm.isEnabled, triggerAtMillis, clock.millis())) {
             AlarmScheduler.schedule(
                 context = appContext,
-                alarmId = alarm.alarmId,
+                tripId = alarm.tripId.toString(),
+                alarmId = alarm.alarmId.toString(),
                 triggerAtMillis = triggerAtMillis,
                 tripTitle = tripTitle,
                 firstActivityTitle = alarm.firstActivityTitle,
-                wakeUpTimeStr = formatTime(alarm.wakeUpTimeMin)
+                wakeUpTimeStr = AlarmTime.formatTime(alarm.wakeUpTimeMin)
             )
         } else {
-            AlarmScheduler.cancel(appContext, alarm.alarmId)
+            AlarmScheduler.cancel(appContext, alarm.tripId.toString(), alarm.alarmId.toString())
         }
     }
+
+
+    private fun TripsEntity.startLocalDate(): LocalDate =
+        Instant.ofEpochMilli(startDate).atZone(clock.zone).toLocalDate()
 
     private fun TripAlarmsEntity.toDayAlarm() =
         AlarmSyncPlanner.DayAlarm(
@@ -210,38 +232,16 @@ class PrepRepository(
     companion object {
         private const val MINUTES_PER_DAY = 24 * 60
 
+
         fun startOfDayMillis(millis: Long): Long =
-            Calendar.getInstance().apply {
-                timeInMillis = millis
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
+            Instant.ofEpochMilli(millis).atZone(AlarmTime.VN_ZONE).toLocalDate()
+                .atStartOfDay(AlarmTime.VN_ZONE).toInstant().toEpochMilli()
 
         fun triggerAtMillis(
             alarmDate: Long,
             wakeUpTimeMin: Int
-        ): Long =
-            Calendar.getInstance().apply {
-                timeInMillis = alarmDate
-                set(Calendar.HOUR_OF_DAY, wakeUpTimeMin / 60)
-                set(Calendar.MINUTE, wakeUpTimeMin % 60)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
+        ): Long = AlarmTime.triggerAtMillis(alarmDate, wakeUpTimeMin)
 
-        fun formatTime(minuteOfDay: Int): String =
-            String.format(Locale.ROOT, "%02d:%02d", minuteOfDay / 60, minuteOfDay % 60)
-
-        private fun alarmDateFor(
-            tripStartDate: Long,
-            dayIndex: Int,
-            isWakePrevDay: Boolean
-        ): Long =
-            Calendar.getInstance().apply {
-                timeInMillis = startOfDayMillis(tripStartDate)
-                add(Calendar.DAY_OF_YEAR, dayIndex - 1 - if (isWakePrevDay) 1 else 0)
-            }.timeInMillis
+        fun formatTime(minuteOfDay: Int): String = AlarmTime.formatTime(minuteOfDay)
     }
 }
