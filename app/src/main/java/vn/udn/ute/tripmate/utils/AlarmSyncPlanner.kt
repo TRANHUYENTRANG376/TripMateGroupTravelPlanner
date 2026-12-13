@@ -14,13 +14,11 @@ object AlarmSyncPlanner {
         val isEnabled: Boolean = true
     )
 
-
     data class FirstActivity(
         val dayIndex: Int,
         val startTimeMin: Int,
         val travelFromLodgingMin: Int
     )
-
 
     data class PrepSettings(
         val hygieneMin: Int,
@@ -28,7 +26,6 @@ object AlarmSyncPlanner {
         val breakfastMin: Int,
         val bufferMin: Int
     )
-
 
     data class SyncResult(
         val upserts: List<DayAlarm>,
@@ -74,7 +71,7 @@ object AlarmSyncPlanner {
             val planned = planDay(current, usable, prep) ?: return
             val alarmDate = AlarmTime.alarmDateMillis(tripStart, planned.dayIndex, planned.isWakePrevDay, zone)
             val trigger = AlarmTime.triggerAtMillis(alarmDate, planned.wakeUpMin, zone)
-            if (trigger <= nowMillis) return // không tạo báo thức ở quá khứ
+            if (trigger <= nowMillis) return
             upserts += planned
             if (missingTravel) noTravel += planned.dayIndex
         }

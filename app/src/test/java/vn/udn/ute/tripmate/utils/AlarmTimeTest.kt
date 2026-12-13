@@ -8,7 +8,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-
 class AlarmTimeTest {
 
     private val vn = ZoneId.of("Asia/Ho_Chi_Minh")

@@ -14,13 +14,11 @@ import vn.udn.ute.tripmate.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 
-
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_TRIP_ALARM) return
 
         val alarmId = intent.data?.lastPathSegment ?: return
-
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=

@@ -11,7 +11,6 @@ import vn.udn.ute.tripmate.utils.AlarmSyncPlanner.DayAlarm
 import vn.udn.ute.tripmate.utils.AlarmSyncPlanner.FirstActivity
 import vn.udn.ute.tripmate.utils.AlarmSyncPlanner.PrepSettings
 
-
 class AlarmSyncPlannerTest {
 
     private fun hm(hour: Int, minute: Int): Int = hour * 60 + minute
@@ -29,7 +28,6 @@ class AlarmSyncPlannerTest {
         DayAlarm(dayIndex = 4, wakeUpMin = hm(5, 0), departMin = hm(7, 0)),
         DayAlarm(dayIndex = 5, wakeUpMin = hm(5, 0), departMin = hm(7, 0))
     )
-
 
     private val activities = listOf(
         FirstActivity(dayIndex = 1, startTimeMin = hm(7, 30), travelFromLodgingMin = 12),
@@ -50,7 +48,7 @@ class AlarmSyncPlannerTest {
 
         assertEquals(hm(6, 10), byDay.getValue(2).wakeUpMin)
         assertEquals(hm(7, 40), byDay.getValue(2).departMin)
-        assertFalse(byDay.getValue(2).isEnabled) // Ngày 4 bị xóa hết hoạt động: hủy báo thức
+        assertFalse(byDay.getValue(2).isEnabled)
         assertEquals(listOf(4), result.cancelledDays)
 
         assertFalse(3 in byDay)

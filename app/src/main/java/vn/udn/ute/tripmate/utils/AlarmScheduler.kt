@@ -9,7 +9,6 @@ import android.os.Build
 import android.provider.Settings
 import vn.udn.ute.tripmate.receiver.AlarmReceiver
 
-
 object AlarmScheduler {
     private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -24,8 +23,6 @@ object AlarmScheduler {
             data = Uri.parse("package:${context.packageName}")
         }
     }
-
-
 
     fun alarmUri(tripId: String, alarmId: String): Uri =Uri.parse("tripmate://alarm/$tripId/$alarmId")
 
