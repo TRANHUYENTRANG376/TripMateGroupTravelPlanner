@@ -1,22 +1,25 @@
 package vn.udn.ute.tripmate.receiver
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.data.local.DatabaseProvider
-import vn.udn.ute.tripmate.data.repository.PrepRepository
+import vn.udn.ute.tripmate.utils.AlarmTime
 import vn.udn.ute.tripmate.utils.AlarmScheduler
+
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent?
     ) {
-        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent?.action !in RESTORE_ACTIONS) return
 
         val pendingResult = goAsync()
         val appContext = context.applicationContext
@@ -24,7 +27,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 restoreAlarms(appContext)
             } catch (e: Exception) {
-                Log.e(TAG, "Không thể khôi phục báo thức sau khi khởi động lại", e)
+                Log.e(TAG, "Không thể khôi phục báo thức", e)
             } finally {
                 pendingResult.finish()
             }
@@ -35,12 +38,14 @@ class BootReceiver : BroadcastReceiver() {
         val database = DatabaseProvider.getDatabase(context)
         val tripsDao = database.tripsDao()
         val now = System.currentTimeMillis()
-        val alarms = database.tripAlarmsDao().getEnabledAlarmsFrom(PrepRepository.startOfDayMillis(now))
+        val startOfToday = Instant.ofEpochMilli(now).atZone(AlarmTime.VN_ZONE).toLocalDate()
+            .atStartOfDay(AlarmTime.VN_ZONE).toInstant().toEpochMilli()
+        val alarms = database.tripAlarmsDao().getEnabledAlarmsFrom(startOfToday)
         val tripTitles = HashMap<Long, String>()
 
         for (alarm in alarms) {
-            val triggerAtMillis = PrepRepository.triggerAtMillis(alarm.alarmDate, alarm.wakeUpTimeMin)
-            if (triggerAtMillis <= now) continue
+            val triggerAtMillis = AlarmTime.triggerAtMillis(alarm.alarmDate, alarm.wakeUpTimeMin)
+            if (!AlarmTime.shouldSchedule(alarm.isEnabled, triggerAtMillis, now)) continue
 
             try {
                 val tripTitle =
@@ -49,19 +54,28 @@ class BootReceiver : BroadcastReceiver() {
                     }
                 AlarmScheduler.schedule(
                     context = context,
-                    alarmId = alarm.alarmId,
+                    tripId = alarm.tripId.toString(),
+                    alarmId = alarm.alarmId.toString(),
                     triggerAtMillis = triggerAtMillis,
                     tripTitle = tripTitle,
                     firstActivityTitle = alarm.firstActivityTitle,
-                    wakeUpTimeStr = PrepRepository.formatTime(alarm.wakeUpTimeMin)
+                    wakeUpTimeStr = AlarmTime.formatTime(alarm.wakeUpTimeMin)
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Không thể đặt lại báo thức ${alarm.alarmId}", e)
             }
         }
     }
-
     private companion object {
         const val TAG = "BootReceiver"
+
+
+        val RESTORE_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED, // "android.intent.action.TIME_SET"
+            Intent.ACTION_TIMEZONE_CHANGED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+        )
     }
 }
