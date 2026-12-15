@@ -1,131 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Báo thức một ngày (frame 03): ngày, giờ dậy lớn, hoạt động đầu ngày, công tắc. Chạm thẻ để chỉnh giờ. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardAlarmItem"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="18dp"
-    android:layout_marginTop="6dp"
-    android:layout_marginEnd="18dp"
-    android:layout_marginBottom="6dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="26dp"
+    android:layout_marginHorizontal="20dp"
+    android:layout_marginVertical="6dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+    app:cardBackgroundColor="@color/color_bg_surface"
+    app:cardCornerRadius="24dp"
     app:cardElevation="0dp"
-    app:strokeColor="#E5E7EB"
-    app:strokeWidth="1dp">
+    app:strokeWidth="0dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="16dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="14dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="16dp">
 
-        <TextView
-            android:id="@+id/tvAlarmDay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="#0F7A63"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Ngày 1 · 15/07" />
-
-        <TextView
-            android:id="@+id/tvManualBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="#EAF5F2"
-            android:paddingStart="8dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="2dp"
-            android:text="Chỉnh tay"
-            android:textColor="#0F7A63"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            app:layout_constraintBaseline_toBaselineOf="@id/tvAlarmDay"
-            app:layout_constraintStart_toEndOf="@id/tvAlarmDay"
-            tools:ignore="HardcodedText" />
-
-        <TextView
-            android:id="@+id/tvAlarmTime"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:letterSpacing="-0.025"
-            android:textColor="#0F172A"
-            android:textSize="26sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvAlarmDay"
-            tools:text="05:48" />
-
-        <TextView
-            android:id="@+id/tvFirstActivity"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="6dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#6B7280"
-            android:textSize="12sp"
-            app:layout_constraintEnd_toStartOf="@id/btnCustomizeTime"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvAlarmTime"
-            tools:text="07:30 · Bãi biển Mỹ Khê" />
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvDepartTime"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="6dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#6B7280"
-            android:textSize="12sp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/btnCustomizeTime"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvFirstActivity"
-            tools:text="Xuất phát 07:18" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvAlarmDay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/color_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    tools:text="Ngày 1 · 15/07" />
+
+                <TextView
+                    android:id="@+id/tvManualBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip_tint"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="@string/alarm_item_chinh_tay"
+                    android:textColor="@color/color_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvAlarmTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/color_text_primary"
+                android:textSize="36sp"
+                android:textStyle="bold"
+                tools:text="05:48" />
+
+            <TextView
+                android:id="@+id/tvFirstActivity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="12sp"
+                tools:text="07:30 · Bãi biển Mỹ Khê · Đi 07:18" />
+        </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swAlarmEnabled"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCustomizeTime"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
-            android:paddingStart="6dp"
-            android:paddingTop="0dp"
-            android:paddingEnd="2dp"
-            android:paddingBottom="0dp"
-            android:text="Tùy chỉnh"
-            android:textColor="#0F7A63"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/swAlarmEnabled"
-            tools:ignore="HardcodedText" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

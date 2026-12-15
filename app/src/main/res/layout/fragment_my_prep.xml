@@ -1,276 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Chuẩn bị của tôi (K-04, frame 01–02): thẻ giờ dậy, chế độ chuẩn bị, phút từng việc, công tắc, nút lưu cố định. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7">
+    android:background="@color/color_bg_screen">
 
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/btnBack"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="12dp"
-        android:clickable="true"
-        android:focusable="true"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="19dp"
-        app:cardElevation="1dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
-        app:strokeWidth="1dp">
-
-        <TextView
-            android:id="@+id/tvBackIcon"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:paddingBottom="2dp"
-            android:text="‹"
-            android:textColor="#0F172A"
-            android:textSize="22sp"
-            tools:ignore="HardcodedText" />
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <TextView
-        android:id="@+id/tvPrepTitle"
+    <include
+        android:id="@+id/header"
+        layout="@layout/layout_screen_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:letterSpacing="-0.02"
-        android:text="Chuẩn bị của tôi"
-        android:textColor="#0F172A"
-        android:textSize="19sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/btnBack"
-        app:layout_constraintEnd_toStartOf="@id/btnOpenAlarms"
-        app:layout_constraintStart_toEndOf="@id/btnBack"
-        app:layout_constraintTop_toTopOf="@id/btnBack"
-        tools:ignore="HardcodedText" />
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/btnOpenAlarms"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="18dp"
-        android:clickable="true"
-        android:focusable="true"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="19dp"
-        app:cardElevation="1dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
-        app:strokeWidth="1dp">
-
-        <ImageView
-            android:id="@+id/ivOpenAlarms"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_gravity="center"
-            android:contentDescription="Lịch sử báo thức"
-            android:src="@android:drawable/ic_menu_recent_history"
-            app:tint="#0F172A"
-            tools:ignore="HardcodedText" />
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardToastSuccess"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="16dp"
-        android:visibility="gone"
-        app:cardBackgroundColor="#0F172A"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:strokeWidth="0dp">
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toTopOf="@id/btnApplyAllDays"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/header">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="12dp">
-
-            <ImageView
-                android:id="@+id/ivToastIcon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="Thành công"
-                android:src="@android:drawable/checkbox_on_background"
-                app:tint="#0F7A63"
-                tools:ignore="HardcodedText" />
-
-            <TextView
-                android:id="@+id/tvToastMessage"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:text="Đã áp dụng cho 5 ngày"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                tools:ignore="HardcodedText" />
-
-        </LinearLayout>
-
-    </com.google.android.material.card.MaterialCardView>
-
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/scrollPrepContent"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:fillViewport="true"
-        app:layout_constraintBottom_toTopOf="@id/viewBottomDivider"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnBack">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="16dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="20dp">
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="16dp">
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardWakePreview"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="#0F7A63"
+                app:cardBackgroundColor="@color/color_header_start"
                 app:cardCornerRadius="28dp"
                 app:cardElevation="0dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
                 app:strokeWidth="0dp">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="20dp"
-                    android:paddingTop="18dp"
-                    android:paddingEnd="20dp"
-                    android:paddingBottom="18dp">
+                    android:layout_height="wrap_content">
 
                     <ImageView
-                        android:id="@+id/ivHeroAlarmWatermark"
-                        android:layout_width="92dp"
-                        android:layout_height="92dp"
-                        android:alpha="0.10"
-                        android:contentDescription="Biểu tượng báo thức"
-                        android:src="@android:drawable/ic_lock_idle_alarm"
-                        android:translationX="18dp"
+                        android:layout_width="112dp"
+                        android:layout_height="112dp"
+                        android:layout_gravity="end|top"
+                        android:alpha="0.12"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_alarm"
+                        android:translationX="20dp"
                         android:translationY="-16dp"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:tint="#FFFFFF"
-                        tools:ignore="HardcodedText" />
+                        app:tint="@color/color_text_on_primary" />
 
-                    <TextView
-                        android:id="@+id/tvFirstActivityInfo"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Cho hoạt động 07:30 · Bãi biển Mỹ Khê"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="13sp"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:ignore="HardcodedText" />
+                        android:orientation="vertical"
+                        android:padding="20dp">
 
-                    <TextView
-                        android:id="@+id/tvWakeUpTime"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:letterSpacing="-0.03"
-                        android:text="Dậy 05:48"
-                        android:textColor="#FFFFFF"
-                        android:textSize="38sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvFirstActivityInfo"
-                        tools:ignore="HardcodedText" />
+                        <TextView
+                            android:id="@+id/tvFirstActivityInfo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:textColor="@color/color_text_on_primary_80"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            tools:text="Cho hoạt động 07:30 · Biển Mỹ Khê"
+                            tools:visibility="visible" />
 
-                    <View
-                        android:id="@+id/viewHeroDivider"
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="14dp"
-                        android:background="#26FFFFFF"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvWakeUpTime" />
+                        <TextView
+                            android:id="@+id/tvWakeUpTime"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/color_text_on_primary"
+                            android:textSize="44sp"
+                            android:textStyle="bold"
+                            tools:text="Dậy 05:48" />
 
-                    <TextView
-                        android:id="@+id/tvPrepSummary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="Chuẩn bị 75p  ·  Đệm 15p  ·  Di chuyển 12p"
-                        android:textColor="#E6FFFFFF"
-                        android:textSize="12sp"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/viewHeroDivider"
-                        tools:ignore="HardcodedText" />
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@color/color_header_btn_border" />
 
-                    <TextView
-                        android:id="@+id/tvDepartTime"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Xuất phát 07:18"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvPrepSummary"
-                        tools:ignore="HardcodedText" />
-
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
+                        <TextView
+                            android:id="@+id/tvPrepSummary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:textColor="@color/color_text_on_primary_80"
+                            android:textSize="12sp"
+                            tools:text="Chuẩn bị 75p · Đệm 15p · Di chuyển 12p&#10;Xuất phát 07:18" />
+                    </LinearLayout>
+                </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSpeedSegment"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#E5E5EA"
-                app:cardCornerRadius="18dp"
+                app:cardBackgroundColor="@color/color_segment_track"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardWakePreview"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="3dp">
+                    android:padding="4dp">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSpeedFast"
@@ -281,17 +124,11 @@
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingTop="0dp"
-                        android:paddingEnd="4dp"
-                        android:paddingBottom="0dp"
-                        android:text="Nhanh"
-                        android:textAllCaps="false"
-                        android:textColor="#6B7280"
+                        android:paddingHorizontal="4dp"
+                        android:paddingVertical="0dp"
+                        android:text="@string/prep_nhanh"
                         android:textSize="13sp"
-                        app:backgroundTint="@android:color/transparent"
-                        app:cornerRadius="14dp"
-                        tools:ignore="HardcodedText" />
+                        app:cornerRadius="18dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSpeedNormal"
@@ -299,22 +136,14 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:elevation="2dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingTop="0dp"
-                        android:paddingEnd="4dp"
-                        android:paddingBottom="0dp"
-                        android:text="Bình thường"
-                        android:textAllCaps="false"
-                        android:textColor="#0F172A"
+                        android:paddingHorizontal="4dp"
+                        android:paddingVertical="0dp"
+                        android:text="@string/prep_binh_thuong"
                         android:textSize="13sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="#FFFFFF"
-                        app:cornerRadius="14dp"
-                        tools:ignore="HardcodedText" />
+                        app:cornerRadius="18dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSpeedSlow"
@@ -325,499 +154,411 @@
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:minHeight="0dp"
-                        android:paddingStart="4dp"
-                        android:paddingTop="0dp"
-                        android:paddingEnd="4dp"
-                        android:paddingBottom="0dp"
-                        android:text="Chậm"
-                        android:textAllCaps="false"
-                        android:textColor="#6B7280"
+                        android:paddingHorizontal="4dp"
+                        android:paddingVertical="0dp"
+                        android:text="@string/prep_cham"
                         android:textSize="13sp"
-                        app:backgroundTint="@android:color/transparent"
-                        app:cornerRadius="14dp"
-                        tools:ignore="HardcodedText" />
-
+                        app:cornerRadius="18dp" />
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardPrepMinutes"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#FFFFFF"
+                android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardSpeedSegment"
-                app:strokeColor="#E5E7EB"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp">
 
-                    <TextView
-                        android:id="@+id/tvHygieneTitle"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginEnd="10dp"
-                        android:text="Vệ sinh cá nhân"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toStartOf="@id/btnHygieneMinus"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:ignore="HardcodedText" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
 
-                    <TextView
-                        android:id="@+id/tvHygieneDesc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginEnd="10dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Rửa mặt, đánh răng, chăm sóc da"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp"
-                        app:layout_constraintEnd_toStartOf="@id/btnHygieneMinus"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvHygieneTitle"
-                        tools:ignore="HardcodedText" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnHygieneMinus"
-                        style="@style/Widget.Material3.Button.UnelevatedButton"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:padding="0dp"
-                        android:text="−"
-                        android:textColor="#0F172A"
-                        android:textSize="18sp"
-                        app:backgroundTint="#F2F2F7"
-                        app:cornerRadius="17dp"
-                        app:layout_constraintBottom_toBottomOf="@id/tvHygieneDesc"
-                        app:layout_constraintEnd_toStartOf="@id/tvHygieneValue"
-                        app:layout_constraintTop_toTopOf="@id/tvHygieneTitle"
-                        tools:ignore="HardcodedText" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/prep_ve_sinh_ca_nhan"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvHygieneValue"
-                        android:layout_width="46dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="25p"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="@id/btnHygieneMinus"
-                        app:layout_constraintEnd_toStartOf="@id/btnHygienePlus"
-                        app:layout_constraintTop_toTopOf="@id/btnHygieneMinus"
-                        tools:ignore="HardcodedText" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/prep_rua_mat_danh_rang_cham"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnHygienePlus"
-                        style="@style/Widget.Material3.Button.UnelevatedButton"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_marginEnd="16dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:padding="0dp"
-                        android:text="+"
-                        android:textColor="#0F7A63"
-                        android:textSize="18sp"
-                        app:backgroundTint="#F2F2F7"
-                        app:cornerRadius="17dp"
-                        app:layout_constraintBottom_toBottomOf="@id/btnHygieneMinus"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/btnHygieneMinus"
-                        tools:ignore="HardcodedText" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHygieneMinus"
+                            style="@style/Widget.Material3.Button.UnelevatedButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="@string/symbol_minus"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="18sp"
+                            app:backgroundTint="@color/color_bg_chip_idle"
+                            app:cornerRadius="20dp" />
+
+                        <TextView
+                            android:id="@+id/tvHygieneValue"
+                            android:layout_width="44dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnHygienePlus"
+                            style="@style/Widget.Material3.Button.UnelevatedButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="@string/symbol_plus"
+                            android:textColor="@color/color_primary"
+                            android:textSize="18sp"
+                            app:backgroundTint="@color/color_primary_tint_2"
+                            app:cornerRadius="20dp" />
+                    </LinearLayout>
 
                     <View
-                        android:id="@+id/viewDividerHygiene"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:background="#E5E7EB"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvHygieneDesc" />
+                        android:background="@color/color_divider" />
 
-                    <TextView
-                        android:id="@+id/tvOutfitTitle"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginEnd="10dp"
-                        android:text="Trang phục &amp; Balo"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toStartOf="@id/btnOutfitMinus"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/viewDividerHygiene"
-                        tools:ignore="HardcodedText" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
 
-                    <TextView
-                        android:id="@+id/tvOutfitDesc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginEnd="10dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Thay đồ, kem chống nắng, giấy tờ"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp"
-                        app:layout_constraintEnd_toStartOf="@id/btnOutfitMinus"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvOutfitTitle"
-                        tools:ignore="HardcodedText" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnOutfitMinus"
-                        style="@style/Widget.Material3.Button.UnelevatedButton"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:padding="0dp"
-                        android:text="−"
-                        android:textColor="#0F172A"
-                        android:textSize="18sp"
-                        app:backgroundTint="#F2F2F7"
-                        app:cornerRadius="17dp"
-                        app:layout_constraintBottom_toBottomOf="@id/tvOutfitDesc"
-                        app:layout_constraintEnd_toStartOf="@id/tvOutfitValue"
-                        app:layout_constraintTop_toTopOf="@id/tvOutfitTitle"
-                        tools:ignore="HardcodedText" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/prep_trang_phuc_balo"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvOutfitValue"
-                        android:layout_width="46dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="20p"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="@id/btnOutfitMinus"
-                        app:layout_constraintEnd_toStartOf="@id/btnOutfitPlus"
-                        app:layout_constraintTop_toTopOf="@id/btnOutfitMinus"
-                        tools:ignore="HardcodedText" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/prep_thay_do_kem_chong_nang"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnOutfitPlus"
-                        style="@style/Widget.Material3.Button.UnelevatedButton"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_marginEnd="16dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:padding="0dp"
-                        android:text="+"
-                        android:textColor="#0F7A63"
-                        android:textSize="18sp"
-                        app:backgroundTint="#F2F2F7"
-                        app:cornerRadius="17dp"
-                        app:layout_constraintBottom_toBottomOf="@id/btnOutfitMinus"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/btnOutfitMinus"
-                        tools:ignore="HardcodedText" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOutfitMinus"
+                            style="@style/Widget.Material3.Button.UnelevatedButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="@string/symbol_minus"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="18sp"
+                            app:backgroundTint="@color/color_bg_chip_idle"
+                            app:cornerRadius="20dp" />
+
+                        <TextView
+                            android:id="@+id/tvOutfitValue"
+                            android:layout_width="44dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOutfitPlus"
+                            style="@style/Widget.Material3.Button.UnelevatedButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="@string/symbol_plus"
+                            android:textColor="@color/color_primary"
+                            android:textSize="18sp"
+                            app:backgroundTint="@color/color_primary_tint_2"
+                            app:cornerRadius="20dp" />
+                    </LinearLayout>
 
                     <View
-                        android:id="@+id/viewDividerOutfit"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:background="#E5E7EB"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvOutfitDesc" />
+                        android:background="@color/color_divider" />
 
-                    <TextView
-                        android:id="@+id/tvBreakfastTitle"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginEnd="10dp"
-                        android:text="Ăn sáng"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toStartOf="@id/btnBreakfastMinus"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/viewDividerOutfit"
-                        tools:ignore="HardcodedText" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
 
-                    <TextView
-                        android:id="@+id/tvBreakfastDesc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginEnd="10dp"
-                        android:layout_marginBottom="14dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Dùng bữa sáng tại khách sạn"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/btnBreakfastMinus"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvBreakfastTitle"
-                        tools:ignore="HardcodedText" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBreakfastMinus"
-                        style="@style/Widget.Material3.Button.UnelevatedButton"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:padding="0dp"
-                        android:text="−"
-                        android:textColor="#0F172A"
-                        android:textSize="18sp"
-                        app:backgroundTint="#F2F2F7"
-                        app:cornerRadius="17dp"
-                        app:layout_constraintBottom_toBottomOf="@id/tvBreakfastDesc"
-                        app:layout_constraintEnd_toStartOf="@id/tvBreakfastValue"
-                        app:layout_constraintTop_toTopOf="@id/tvBreakfastTitle"
-                        tools:ignore="HardcodedText" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/prep_an_sang"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvBreakfastValue"
-                        android:layout_width="46dp"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="30p"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintBottom_toBottomOf="@id/btnBreakfastMinus"
-                        app:layout_constraintEnd_toStartOf="@id/btnBreakfastPlus"
-                        app:layout_constraintTop_toTopOf="@id/btnBreakfastMinus"
-                        tools:ignore="HardcodedText" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/prep_dung_bua_sang_tai_khach"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBreakfastPlus"
-                        style="@style/Widget.Material3.Button.UnelevatedButton"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_marginEnd="16dp"
-                        android:insetLeft="0dp"
-                        android:insetTop="0dp"
-                        android:insetRight="0dp"
-                        android:insetBottom="0dp"
-                        android:minWidth="0dp"
-                        android:minHeight="0dp"
-                        android:padding="0dp"
-                        android:text="+"
-                        android:textColor="#0F7A63"
-                        android:textSize="18sp"
-                        app:backgroundTint="#F2F2F7"
-                        app:cornerRadius="17dp"
-                        app:layout_constraintBottom_toBottomOf="@id/btnBreakfastMinus"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/btnBreakfastMinus"
-                        tools:ignore="HardcodedText" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBreakfastMinus"
+                            style="@style/Widget.Material3.Button.UnelevatedButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="@string/symbol_minus"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="18sp"
+                            app:backgroundTint="@color/color_bg_chip_idle"
+                            app:cornerRadius="20dp" />
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                        <TextView
+                            android:id="@+id/tvBreakfastValue"
+                            android:layout_width="44dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBreakfastPlus"
+                            style="@style/Widget.Material3.Button.UnelevatedButton"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="@string/symbol_plus"
+                            android:textColor="@color/color_primary"
+                            android:textSize="18sp"
+                            app:backgroundTint="@color/color_primary_tint_2"
+                            app:cornerRadius="20dp" />
+                    </LinearLayout>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardPrepSwitches"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#FFFFFF"
+                android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardPrepMinutes"
-                app:strokeColor="#E5E7EB"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp">
 
-                    <TextView
-                        android:id="@+id/tvBufferTitle"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginEnd="12dp"
-                        android:text="Thời gian đệm + 15 phút"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toStartOf="@id/swBufferEnabled"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:ignore="HardcodedText" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
 
-                    <TextView
-                        android:id="@+id/tvBufferDesc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginEnd="12dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Phòng kẹt xe hoặc phát sinh buổi sáng"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp"
-                        app:layout_constraintEnd_toStartOf="@id/swBufferEnabled"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvBufferTitle"
-                        tools:ignore="HardcodedText" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/swBufferEnabled"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="16dp"
-                        android:checked="false"
-                        app:layout_constraintBottom_toBottomOf="@id/tvBufferDesc"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvBufferTitle" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:labelFor="@+id/swBufferEnabled"
+                                android:text="@string/prep_thoi_gian_dem_15_phut"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/prep_phong_ket_xe_hoac_phat"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/swBufferEnabled"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
 
                     <View
-                        android:id="@+id/viewDividerSwitches"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:background="#E5E7EB"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvBufferDesc" />
+                        android:background="@color/color_divider" />
 
-                    <TextView
-                        android:id="@+id/tvAutoAlarmTitle"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginEnd="12dp"
-                        android:text="Nhắc tôi dậy"
-                        android:textColor="#0F172A"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        app:layout_constraintEnd_toStartOf="@id/swAutoAlarm"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/viewDividerSwitches"
-                        tools:ignore="HardcodedText" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
 
-                    <TextView
-                        android:id="@+id/tvAutoAlarmDesc"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginTop="2dp"
-                        android:layout_marginEnd="12dp"
-                        android:layout_marginBottom="14dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Tự động hẹn giờ báo thức theo từng ngày"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp"
-                        app:layout_constraintBottom_toBottomOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/swAutoAlarm"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/tvAutoAlarmTitle"
-                        tools:ignore="HardcodedText" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/swAutoAlarm"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="16dp"
-                        android:checked="false"
-                        app:layout_constraintBottom_toBottomOf="@id/tvAutoAlarmDesc"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvAutoAlarmTitle" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:labelFor="@+id/swAutoAlarm"
+                                android:text="@string/prep_nhac_toi_day"
+                                android:textColor="@color/color_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
 
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/prep_tu_dong_hen_gio_bao"
+                                android:textColor="@color/color_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
 
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/swAutoAlarm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
+        </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <View
-        android:id="@+id/viewBottomDivider"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:background="#E5E7EB"
-        app:layout_constraintBottom_toTopOf="@id/btnApplyAllDays"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnApplyAllDays"
-        style="@style/Widget.Material3.Button.UnelevatedButton"
         android:layout_width="0dp"
-        android:layout_height="50dp"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="18dp"
-        android:layout_marginBottom="20dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:text="Lưu và áp dụng cho cả chuyến"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        app:backgroundTint="#0F7A63"
-        app:cornerRadius="25dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginBottom="12dp"
+        android:minHeight="52dp"
+        android:text="@string/prep_apply_all"
+        app:backgroundTint="@color/color_primary"
+        app:cornerRadius="26dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Frame 02: thông báo đã áp dụng, nổi trên cùng. -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardToastSuccess"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginTop="12dp"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/color_scrim_dark"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="12dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check"
+                app:tint="@color/color_primary" />
+
+            <TextView
+                android:id="@+id/tvToastMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:textColor="@color/color_text_on_primary"
+                android:textSize="14sp"
+                tools:text="Đã áp dụng cho 5 ngày" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

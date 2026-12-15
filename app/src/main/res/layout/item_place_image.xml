@@ -5,7 +5,7 @@
     android:id="@+id/cardPlaceImage"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    app:cardBackgroundColor="#EAF5F2"
+    app:cardBackgroundColor="@color/color_primary_tint_2"
     app:cardCornerRadius="0dp"
     app:cardElevation="0dp"
     app:strokeWidth="0dp">
@@ -18,28 +18,26 @@
             android:id="@+id/ivPlaceImage"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:background="#EAF5F2"
-            android:contentDescription="Ảnh địa điểm"
+            android:background="@color/color_primary_tint_2"
+            android:contentDescription="@string/place_image_anh_dia_diem"
             android:scaleType="centerCrop"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <ImageView
             android:id="@+id/ivPlaceImagePlaceholder"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:alpha="0.35"
-            android:contentDescription="Ảnh chờ địa điểm"
+            android:contentDescription="@string/place_image_anh_cho_dia_diem"
             android:src="@android:drawable/ic_menu_gallery"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="#0F7A63"
-            tools:ignore="HardcodedText" />
+            app:tint="@color/color_primary" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -4,13 +4,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7">
+    android:background="@color/color_bg_screen">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlaceImages"
         android:layout_width="0dp"
         android:layout_height="256dp"
-        android:background="#EAF5F2"
+        android:background="@color/color_primary_tint_2"
         android:clipToPadding="false"
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
@@ -20,17 +20,15 @@
 
     <ImageView
         android:id="@+id/ivEmptyPlaceImage"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:alpha="0.35"
-        android:contentDescription="Chưa có ảnh địa điểm"
-        android:src="@android:drawable/ic_menu_gallery"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:contentDescription="@string/place_detail_chua_co_anh_dia_diem"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_thumb_sightseeing"
         app:layout_constraintBottom_toBottomOf="@id/rvPlaceImages"
         app:layout_constraintEnd_toEndOf="@id/rvPlaceImages"
         app:layout_constraintStart_toStartOf="@id/rvPlaceImages"
-        app:layout_constraintTop_toTopOf="@id/rvPlaceImages"
-        app:tint="#0F7A63"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="@id/rvPlaceImages" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBack"
@@ -39,7 +37,7 @@
         android:layout_height="38dp"
         android:layout_marginStart="18dp"
         android:layout_marginTop="16dp"
-        android:contentDescription="Quay lại"
+        android:contentDescription="@string/place_detail_quay_lai"
         android:insetLeft="0dp"
         android:insetTop="0dp"
         android:insetRight="0dp"
@@ -47,14 +45,13 @@
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
-        android:text="‹"
-        android:textColor="#FFFFFF"
+        android:text="@string/symbol_back"
+        android:textColor="@color/color_text_on_primary"
         android:textSize="22sp"
-        app:backgroundTint="#73000000"
+        app:backgroundTint="@color/color_photo_button_bg"
         app:cornerRadius="19dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/rvPlaceImages"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="@id/rvPlaceImages" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnShare"
@@ -63,7 +60,7 @@
         android:layout_height="38dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="8dp"
-        android:contentDescription="Chia sẻ địa điểm"
+        android:contentDescription="@string/place_detail_chia_se_dia_diem"
         android:insetLeft="0dp"
         android:insetTop="0dp"
         android:insetRight="0dp"
@@ -71,16 +68,15 @@
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
-        app:backgroundTint="#73000000"
+        app:backgroundTint="@color/color_photo_button_bg"
         app:cornerRadius="19dp"
         app:icon="@android:drawable/ic_menu_share"
         app:iconGravity="textStart"
         app:iconPadding="0dp"
         app:iconSize="18dp"
-        app:iconTint="#FFFFFF"
+        app:iconTint="@color/color_text_on_primary"
         app:layout_constraintEnd_toStartOf="@id/btnFavorite"
-        app:layout_constraintTop_toTopOf="@id/rvPlaceImages"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="@id/rvPlaceImages" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnFavorite"
@@ -89,7 +85,7 @@
         android:layout_height="38dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="18dp"
-        android:contentDescription="Lưu yêu thích"
+        android:contentDescription="@string/place_detail_luu_yeu_thich"
         android:insetLeft="0dp"
         android:insetTop="0dp"
         android:insetRight="0dp"
@@ -97,14 +93,13 @@
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
-        android:text="♡"
-        android:textColor="#FFFFFF"
+        android:text="@string/symbol_heart_outline"
+        android:textColor="@color/color_text_on_primary"
         android:textSize="18sp"
-        app:backgroundTint="#73000000"
+        app:backgroundTint="@color/color_photo_button_bg"
         app:cornerRadius="19dp"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/rvPlaceImages"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="@id/rvPlaceImages" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardPlaceCategory"
@@ -112,7 +107,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="18dp"
         android:layout_marginBottom="14dp"
-        app:cardBackgroundColor="#0F7A63"
+        app:cardBackgroundColor="@color/color_primary"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
         app:layout_constraintBottom_toBottomOf="@id/rvPlaceImages"
@@ -127,7 +122,7 @@
             android:paddingTop="4dp"
             android:paddingEnd="12dp"
             android:paddingBottom="4dp"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/color_text_on_primary"
             android:textSize="12sp"
             android:textStyle="bold"
             tools:text="Tham quan" />
@@ -140,7 +135,7 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="18dp"
         android:layout_marginBottom="14dp"
-        app:cardBackgroundColor="#8C000000"
+        app:cardBackgroundColor="@color/color_photo_badge_bg"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
         app:layout_constraintBottom_toBottomOf="@id/rvPlaceImages"
@@ -155,10 +150,9 @@
             android:paddingTop="4dp"
             android:paddingEnd="10dp"
             android:paddingBottom="4dp"
-            android:text="0 / 0 ảnh"
-            android:textColor="#FFFFFF"
+            android:text="@string/place_detail_0_0_anh"
+            android:textColor="@color/color_text_on_primary"
             android:textSize="12sp"
-            tools:ignore="HardcodedText"
             tools:text="1 / 8 ảnh" />
 
     </com.google.android.material.card.MaterialCardView>
@@ -188,7 +182,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:letterSpacing="-0.02"
-                android:textColor="#0F172A"
+                android:textColor="@color/color_text_primary"
                 android:textSize="20sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -201,12 +195,11 @@
                 android:layout_width="14dp"
                 android:layout_height="14dp"
                 android:layout_marginTop="7dp"
-                android:contentDescription="Địa chỉ"
+                android:contentDescription="@string/place_detail_dia_chi"
                 android:src="@android:drawable/ic_menu_mylocation"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvPlaceName"
-                app:tint="#0F7A63"
-                tools:ignore="HardcodedText" />
+                app:tint="@color/color_primary" />
 
             <TextView
                 android:id="@+id/tvPlaceAddress"
@@ -214,7 +207,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_marginTop="4dp"
-                android:textColor="#6B7280"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="13sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivAddressIcon"
@@ -228,13 +221,13 @@
                 android:layout_marginTop="14dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvPlaceAddress"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/color_divider"
                 app:strokeWidth="1dp">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -246,7 +239,7 @@
                         android:id="@+id/cardRatingScore"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="#F0F7F5"
+                        app:cardBackgroundColor="@color/color_primary_tint"
                         app:cardCornerRadius="16dp"
                         app:cardElevation="0dp"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -262,7 +255,7 @@
                             android:paddingTop="6dp"
                             android:paddingEnd="10dp"
                             android:paddingBottom="6dp"
-                            android:textColor="#0F7A63"
+                            android:textColor="@color/color_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             tools:text="4.8/5" />
@@ -277,7 +270,7 @@
                         android:layout_marginEnd="8dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         app:layout_constraintEnd_toStartOf="@id/btnOpenReviews"
@@ -292,7 +285,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_marginTop="2dp"
                         android:layout_marginEnd="8dp"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="12sp"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toStartOf="@id/btnOpenReviews"
@@ -315,15 +308,14 @@
                         android:paddingTop="6dp"
                         android:paddingEnd="4dp"
                         android:paddingBottom="6dp"
-                        android:text="Đánh giá ›"
+                        android:text="@string/place_detail_danh_gia"
                         android:textAllCaps="false"
-                        android:textColor="#0F7A63"
+                        android:textColor="@color/color_primary"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:ignore="HardcodedText" />
+                        app:layout_constraintTop_toTopOf="parent" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -335,14 +327,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginEnd="6dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
                 app:layout_constraintEnd_toStartOf="@id/cardSuggestedDuration"
                 app:layout_constraintHorizontal_chainStyle="spread"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/cardRatingSummary"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/color_divider"
                 app:strokeWidth="1dp">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -354,13 +346,12 @@
                         android:id="@+id/ivOpenHoursIcon"
                         android:layout_width="14dp"
                         android:layout_height="14dp"
-                        android:contentDescription="Giờ mở cửa"
+                        android:contentDescription="@string/place_detail_gio_mo_cua"
                         android:src="@android:drawable/ic_menu_recent_history"
                         app:layout_constraintBottom_toBottomOf="@id/tvOpenHoursLabel"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="@id/tvOpenHoursLabel"
-                        app:tint="#0F7A63"
-                        tools:ignore="HardcodedText" />
+                        app:tint="@color/color_primary" />
 
                     <TextView
                         android:id="@+id/tvOpenHoursLabel"
@@ -369,20 +360,19 @@
                         android:layout_marginStart="6dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Giờ mở cửa"
-                        android:textColor="#6B7280"
+                        android:text="@string/place_detail_gio_mo_cua"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="12sp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/ivOpenHoursIcon"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:ignore="HardcodedText" />
+                        app:layout_constraintTop_toTopOf="parent" />
 
                     <TextView
                         android:id="@+id/tvOpenHoursValue"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -400,14 +390,14 @@
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:layout_marginStart="6dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="@id/cardOpenHours"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/cardOpenHours"
                 app:layout_constraintTop_toTopOf="@id/cardOpenHours"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/color_divider"
                 app:strokeWidth="1dp">
 
                 <androidx.constraintlayout.widget.ConstraintLayout
@@ -419,13 +409,12 @@
                         android:id="@+id/ivDurationIcon"
                         android:layout_width="14dp"
                         android:layout_height="14dp"
-                        android:contentDescription="Thời lượng gợi ý"
+                        android:contentDescription="@string/place_detail_thoi_luong_goi_y"
                         android:src="@android:drawable/ic_lock_idle_alarm"
                         app:layout_constraintBottom_toBottomOf="@id/tvDurationLabel"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="@id/tvDurationLabel"
-                        app:tint="#0F7A63"
-                        tools:ignore="HardcodedText" />
+                        app:tint="@color/color_primary" />
 
                     <TextView
                         android:id="@+id/tvDurationLabel"
@@ -434,20 +423,19 @@
                         android:layout_marginStart="6dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Thời lượng gợi ý"
-                        android:textColor="#6B7280"
+                        android:text="@string/place_detail_thoi_luong_goi_y"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="12sp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toEndOf="@id/ivDurationIcon"
-                        app:layout_constraintTop_toTopOf="parent"
-                        tools:ignore="HardcodedText" />
+                        app:layout_constraintTop_toTopOf="parent" />
 
                     <TextView
                         android:id="@+id/tvDurationValue"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -464,7 +452,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="24dp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -472,7 +460,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/cardOpenHours"
                 app:layout_constraintVertical_bias="0"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/color_divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -485,11 +473,10 @@
                         android:id="@+id/tvHighlightsHeader"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Điểm nổi bật &amp; Lưu ý"
-                        android:textColor="#0F172A"
+                        android:text="@string/place_detail_diem_noi_bat_luu_y"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="15sp"
-                        android:textStyle="bold"
-                        tools:ignore="HardcodedText" />
+                        android:textStyle="bold" />
 
                     <LinearLayout
                         android:id="@+id/layoutHighlightsList"
@@ -503,11 +490,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Chưa có ghi chú nổi bật cho địa điểm này"
-                        android:textColor="#6B7280"
+                        android:text="@string/place_detail_chua_co_ghi_chu_noi"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="13sp"
-                        android:visibility="gone"
-                        tools:ignore="HardcodedText" />
+                        android:visibility="gone" />
 
                 </LinearLayout>
 
@@ -534,11 +520,10 @@
             android:id="@+id/tvPlaceEmptyTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Không tìm thấy thông tin địa điểm"
-            android:textColor="#0F172A"
+            android:text="@string/place_detail_khong_tim_thay_thong_tin"
+            android:textColor="@color/color_text_primary"
             android:textSize="16sp"
-            android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvPlaceEmptySubtitle"
@@ -546,10 +531,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Vui lòng quay lại và chọn một địa điểm khác"
-            android:textColor="#6B7280"
-            android:textSize="13sp"
-            tools:ignore="HardcodedText" />
+            android:text="@string/place_detail_vui_long_quay_lai_va"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="13sp" />
 
     </LinearLayout>
 
@@ -557,7 +541,7 @@
         android:id="@+id/viewBottomDivider"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:background="#E5E7EB"
+        android:background="@color/color_divider"
         app:layout_constraintBottom_toTopOf="@id/layoutBottomActionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
@@ -566,7 +550,7 @@
         android:id="@+id/layoutBottomActionBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
+        android:background="@color/color_bg_surface"
         android:paddingStart="16dp"
         android:paddingTop="12dp"
         android:paddingEnd="16dp"
@@ -582,13 +566,12 @@
             android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Vé tham quan"
-            android:textColor="#6B7280"
+            android:text="@string/place_detail_ve_tham_quan"
+            android:textColor="@color/color_text_secondary"
             android:textSize="12sp"
             app:layout_constraintEnd_toStartOf="@id/btnDirections"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@id/btnAddToSchedule"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toTopOf="@id/btnAddToSchedule" />
 
         <TextView
             android:id="@+id/tvTicketPriceValue"
@@ -598,7 +581,7 @@
             android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#0F7A63"
+            android:textColor="@color/color_primary"
             android:textSize="16sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="@id/btnAddToSchedule"
@@ -619,26 +602,25 @@
             android:minHeight="0dp"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:text="Chỉ đường"
+            android:text="@string/place_detail_chi_duong"
             android:textAllCaps="false"
-            android:textColor="#0F7A63"
+            android:textColor="@color/color_primary"
             android:textSize="13sp"
             android:textStyle="bold"
-            app:backgroundTint="#F0F7F5"
+            app:backgroundTint="@color/color_primary_tint"
             app:cornerRadius="22dp"
             app:icon="@android:drawable/ic_menu_directions"
             app:iconGravity="textStart"
             app:iconPadding="6dp"
             app:iconSize="16dp"
-            app:iconTint="#0F7A63"
+            app:iconTint="@color/color_primary"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/btnAddToSchedule"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAddToSchedule"
-            style="@style/Widget.Material3.Button.UnelevatedButton"
+            style="@style/Widget.TripMate.Button.Unelevated"
             android:layout_width="wrap_content"
             android:layout_height="46dp"
             android:insetTop="0dp"
@@ -647,17 +629,16 @@
             android:minHeight="0dp"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
-            android:text="Thêm vào lịch"
+            android:text="@string/place_detail_them_vao_lich"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/button_primary_foreground"
             android:textSize="13sp"
             android:textStyle="bold"
-            app:backgroundTint="#0F7A63"
+            app:backgroundTint="@color/color_primary"
             app:cornerRadius="22dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

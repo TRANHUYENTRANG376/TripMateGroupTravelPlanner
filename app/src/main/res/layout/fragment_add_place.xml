@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7">
+    android:background="@color/color_bg_screen">
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBack"
@@ -20,15 +20,14 @@
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
-        android:text="‹"
-        android:textColor="#0F172A"
+        android:text="@string/symbol_back"
+        android:textColor="@color/color_text_primary"
         android:textSize="22sp"
-        app:backgroundTint="#FFFFFF"
+        app:backgroundTint="@color/color_bg_surface"
         app:cornerRadius="20dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
-        tools:ignore="HardcodedText" />
+        app:strokeColor="@color/color_divider" />
 
     <TextView
         android:id="@+id/tvAddPlaceTitle"
@@ -38,15 +37,14 @@
         android:layout_marginEnd="58dp"
         android:gravity="center"
         android:letterSpacing="-0.02"
-        android:text="Thêm địa điểm"
-        android:textColor="#0F172A"
+        android:text="@string/add_place_them_dia_diem"
+        android:textColor="@color/color_text_primary"
         android:textSize="17sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/btnBack"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/btnBack"
-        app:layout_constraintTop_toTopOf="@id/btnBack"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="@id/btnBack" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardSearchPlace"
@@ -55,13 +53,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="18dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/color_bg_surface"
         app:cardCornerRadius="23dp"
         app:cardElevation="2dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnBack"
-        app:strokeColor="#E5E7EB"
+        app:strokeColor="@color/color_divider"
         app:strokeWidth="1dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -73,13 +71,12 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_marginStart="16dp"
-                android:contentDescription="Tìm kiếm"
+                android:contentDescription="@string/add_place_tim_kiem"
                 android:src="@android:drawable/ic_menu_search"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:tint="#6B7280"
-                tools:ignore="HardcodedText" />
+                app:tint="@color/color_text_secondary" />
 
             <EditText
                 android:id="@+id/edtSearchPlace"
@@ -88,19 +85,18 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="14dp"
                 android:background="@android:color/transparent"
-                android:hint="Tìm điểm đến Đà Nẵng, Hội An, quán ăn..."
+                android:hint="@string/add_place_tim_diem_den_da_nang"
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
                 android:inputType="text"
                 android:maxLines="1"
-                android:textColor="#0F172A"
-                android:textColorHint="#6B7280"
+                android:textColor="@color/color_text_primary"
+                android:textColorHint="@color/color_text_secondary"
                 android:textSize="14sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivSearchIcon"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -135,10 +131,9 @@
                 android:layout_height="wrap_content"
                 android:checkable="true"
                 android:checked="true"
-                android:text="Tất cả"
+                android:text="@string/add_place_tat_ca"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCategorySightseeing"
@@ -146,10 +141,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
-                android:text="Tham quan"
+                android:text="@string/add_place_tham_quan"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCategoryFood"
@@ -157,10 +151,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
-                android:text="Ẩm thực"
+                android:text="@string/add_place_am_thuc"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCategoryBeach"
@@ -168,10 +161,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
-                android:text="Biển"
+                android:text="@string/add_place_bien"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCategoryCafe"
@@ -179,10 +171,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
-                android:text="Cà phê"
+                android:text="@string/add_place_ca_phe"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCategoryHotel"
@@ -190,10 +181,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
-                android:text="Khách sạn"
+                android:text="@string/add_place_khach_san"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCategoryNightMarket"
@@ -201,10 +191,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checkable="true"
-                android:text="Chợ đêm"
+                android:text="@string/add_place_cho_dem"
                 android:textSize="12sp"
-                app:checkedIconVisible="false"
-                tools:ignore="HardcodedText" />
+                app:checkedIconVisible="false" />
 
         </com.google.android.material.chip.ChipGroup>
 
@@ -217,14 +206,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="10dp"
         android:layout_marginEnd="18dp"
-        android:text="Gợi ý phù hợp cho Ngày 1"
-        android:textColor="#6B7280"
+        android:text="@string/add_place_goi_y_phu_hop_cho"
+        android:textColor="@color/color_text_secondary"
         android:textSize="13sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/hsvPlaceCategories"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toBottomOf="@id/hsvPlaceCategories" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlaces"
@@ -257,11 +245,10 @@
             android:id="@+id/tvEmptyPlacesTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Không tìm thấy địa điểm phù hợp"
-            android:textColor="#0F172A"
+            android:text="@string/add_place_khong_tim_thay_dia_diem"
+            android:textColor="@color/color_text_primary"
             android:textSize="16sp"
-            android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvEmptyPlacesSubtitle"
@@ -269,10 +256,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Hãy thử từ khóa khác hoặc chọn danh mục Tất cả"
-            android:textColor="#6B7280"
-            android:textSize="14sp"
-            tools:ignore="HardcodedText" />
+            android:text="@string/add_place_hay_thu_tu_khoa_khac"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="14sp" />
 
     </LinearLayout>
 

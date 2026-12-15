@@ -9,10 +9,10 @@
     android:layout_marginTop="5dp"
     android:layout_marginEnd="18dp"
     android:layout_marginBottom="5dp"
-    app:cardBackgroundColor="#FFFFFF"
+    app:cardBackgroundColor="@color/color_bg_surface"
     app:cardCornerRadius="24dp"
     app:cardElevation="0dp"
-    app:strokeColor="#E5E7EB"
+    app:strokeColor="@color/color_divider"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -24,7 +24,7 @@
             android:id="@+id/cardReviewerAvatar"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            app:cardBackgroundColor="#EAF5F2"
+            app:cardBackgroundColor="@color/color_primary_tint_2"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:layout_constraintStart_toStartOf="parent"
@@ -35,16 +35,15 @@
                 android:id="@+id/ivReviewerAvatar"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="#EAF5F2"
-                android:contentDescription="Ảnh đại diện người đánh giá"
-                tools:ignore="HardcodedText" />
+                android:background="@color/color_primary_tint_2"
+                android:contentDescription="@string/review_item_anh_dai_dien_nguoi_danh" />
 
             <TextView
                 android:id="@+id/tvReviewerInitial"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"
-                android:textColor="#0F7A63"
+                android:textColor="@color/color_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="TV" />
@@ -59,7 +58,7 @@
             android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#0F172A"
+            android:textColor="@color/color_text_primary"
             android:textSize="14sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@id/tvReviewRating"
@@ -73,7 +72,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
             android:layout_marginEnd="8dp"
-            android:textColor="#6B7280"
+            android:textColor="@color/color_text_secondary"
             android:textSize="11sp"
             app:layout_constraintEnd_toStartOf="@id/tvReviewRating"
             app:layout_constraintStart_toEndOf="@id/cardReviewerAvatar"
@@ -84,7 +83,7 @@
             android:id="@+id/tvReviewRating"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#0F7A63"
+            android:textColor="@color/color_primary"
             android:textSize="13sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
@@ -109,7 +108,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:lineSpacingExtra="2dp"
-            android:textColor="#1E293B"
+            android:textColor="@color/color_text_body"
             android:textSize="13sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

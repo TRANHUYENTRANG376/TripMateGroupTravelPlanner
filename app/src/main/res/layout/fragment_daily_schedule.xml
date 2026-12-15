@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7">
+    android:background="@color/color_bg_screen">
 
     <HorizontalScrollView
         android:id="@+id/hsvScheduleDays"
@@ -16,24 +16,22 @@
         android:paddingEnd="8dp"
         android:paddingBottom="4dp"
         android:scrollbars="none"
-        app:layout_constraintEnd_toStartOf="@id/btnAddPlace"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.chip.ChipGroup
+        <!-- Chip ngày 2 dòng theo Figma ("Ngày 1" / "15/07"): MaterialButton checkable, chọn một (Chip không cho nhiều dòng). -->
+        <LinearLayout
             android:id="@+id/cgScheduleDays"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:chipSpacingHorizontal="8dp"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
+            android:orientation="horizontal" />
 
     </HorizontalScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnAddPlace"
-        style="@style/Widget.Material3.Button.UnelevatedButton"
+        style="@style/Widget.TripMate.Button.Unelevated"
         android:layout_width="wrap_content"
         android:layout_height="38dp"
         android:layout_marginTop="12dp"
@@ -44,17 +42,16 @@
         android:minHeight="0dp"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:text="+ Thêm"
+        android:text="@string/schedule_them"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/button_primary_foreground"
         android:textSize="13sp"
         android:textStyle="bold"
-        app:backgroundTint="#0F7A63"
+        app:backgroundTint="@color/color_primary"
         app:cornerRadius="18dp"
         app:layout_constraintBottom_toBottomOf="@id/hsvScheduleDays"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardAlarmSync"
@@ -63,13 +60,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="18dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/color_bg_surface"
         app:cardCornerRadius="22dp"
         app:cardElevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/hsvScheduleDays"
-        app:strokeColor="#BBE0D7"
+        app:strokeColor="@color/color_primary_border"
         app:strokeWidth="1dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -84,7 +81,7 @@
                 android:id="@+id/cardAlarmIcon"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
-                app:cardBackgroundColor="#F0F7F5"
+                app:cardBackgroundColor="@color/color_primary_tint"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -97,10 +94,9 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Báo thức"
+                    android:contentDescription="@string/schedule_bao_thuc"
                     android:src="@android:drawable/ic_lock_idle_alarm"
-                    app:tint="#0F7A63"
-                    tools:ignore="HardcodedText" />
+                    app:tint="@color/color_primary" />
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -112,14 +108,13 @@
                 android:layout_marginEnd="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Dậy 05:48 · Xuất phát 07:18"
-                android:textColor="#0F172A"
+                android:text="@string/schedule_day_05_48_xuat_phat"
+                android:textColor="@color/color_text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@id/btnAdjustAlarm"
                 app:layout_constraintStart_toEndOf="@id/cardAlarmIcon"
-                app:layout_constraintTop_toTopOf="@id/cardAlarmIcon"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="@id/cardAlarmIcon" />
 
             <TextView
                 android:id="@+id/tvAlarmSyncSubtitle"
@@ -129,14 +124,13 @@
                 android:layout_marginEnd="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Đồng bộ từ Chuẩn bị của tôi"
-                android:textColor="#6B7280"
+                android:text="@string/schedule_dong_bo_tu_chuan_bi"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="11sp"
                 app:layout_constraintBottom_toBottomOf="@id/cardAlarmIcon"
                 app:layout_constraintEnd_toStartOf="@id/btnAdjustAlarm"
                 app:layout_constraintStart_toEndOf="@id/cardAlarmIcon"
-                app:layout_constraintTop_toBottomOf="@id/tvAlarmSyncTitle"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/tvAlarmSyncTitle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAdjustAlarm"
@@ -151,15 +145,14 @@
                 android:paddingTop="6dp"
                 android:paddingEnd="4dp"
                 android:paddingBottom="6dp"
-                android:text="Điều chỉnh"
+                android:text="@string/schedule_dieu_chinh"
                 android:textAllCaps="false"
-                android:textColor="#0F7A63"
+                android:textColor="@color/color_primary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -172,12 +165,59 @@
         android:layout_marginTop="10dp"
         android:clipToPadding="false"
         android:paddingTop="2dp"
-        android:paddingBottom="24dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:paddingBottom="12dp"
+        app:layout_constraintBottom_toTopOf="@id/layoutScheduleActions"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cardAlarmSync"
         tools:listitem="@layout/item_daily_activity" />
+
+    <!-- Hai nút đáy theo Figma: Xem bản đồ (tab Bản đồ) và Bình chọn nhóm. -->
+    <LinearLayout
+        android:id="@+id/layoutScheduleActions"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/color_bg_screen"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScheduleMap"
+            style="@style/Widget.TripMate.Button.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/schedule_view_map"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_nav_map"
+            app:iconGravity="textStart"
+            app:iconSize="18dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSchedulePoll"
+            style="@style/Widget.TripMate.Button.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/schedule_group_poll"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_nav_calendar"
+            app:iconGravity="textStart"
+            app:iconSize="18dp" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/layoutEmptySchedule"
@@ -196,11 +236,10 @@
             android:id="@+id/tvEmptyScheduleTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Chưa có hoạt động cho ngày này"
-            android:textColor="#0F172A"
+            android:text="@string/schedule_chua_co_hoat_dong_cho"
+            android:textColor="@color/color_text_primary"
             android:textSize="16sp"
-            android:textStyle="bold"
-            tools:ignore="HardcodedText" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvEmptyScheduleSubtitle"
@@ -208,10 +247,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Nhấn nút + Thêm để chọn địa điểm vào lịch trình"
-            android:textColor="#6B7280"
-            android:textSize="14sp"
-            tools:ignore="HardcodedText" />
+            android:text="@string/schedule_nhan_nut_them_de_chon"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="14sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEmptyAddActivity"
@@ -219,8 +257,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:minHeight="48dp"
-            android:text="Thêm hoạt động"
-            tools:ignore="HardcodedText" />
+            android:text="@string/schedule_them_hoat_dong" />
 
     </LinearLayout>
 

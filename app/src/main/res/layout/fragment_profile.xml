@@ -5,7 +5,7 @@
     android:id="@+id/layoutProfileRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F6F7">
+    android:background="@color/color_bg_screen">
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/nsvProfile"
@@ -29,7 +29,7 @@
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:layout_marginBottom="36dp"
-                android:background="#0F7A63"
+                android:background="@drawable/bg_profile_header"
                 app:layout_constraintBottom_toBottomOf="@id/cardProfileStats"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -43,14 +43,13 @@
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="12dp"
                 android:letterSpacing="-0.02"
-                android:text="Tài khoản"
-                android:textColor="#FFFFFF"
+                android:text="@string/profile_tai_khoan"
+                android:textColor="@color/color_text_on_primary"
                 android:textSize="19sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@id/btnHeaderSettings"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="parent" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHeaderSettings"
@@ -58,7 +57,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_marginEnd="20dp"
-                android:contentDescription="Cài đặt ứng dụng"
+                android:contentDescription="@string/profile_cai_dat_ung_dung"
                 android:insetLeft="0dp"
                 android:insetTop="0dp"
                 android:insetRight="0dp"
@@ -66,17 +65,16 @@
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:padding="0dp"
-                app:backgroundTint="#26FFFFFF"
+                app:backgroundTint="@color/color_header_btn_bg"
                 app:cornerRadius="18dp"
                 app:icon="@android:drawable/ic_menu_preferences"
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"
                 app:iconSize="18dp"
-                app:iconTint="#FFFFFF"
+                app:iconTint="@color/color_text_on_primary"
                 app:layout_constraintBottom_toBottomOf="@id/tvProfileHeaderTitle"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/tvProfileHeaderTitle"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="@id/tvProfileHeaderTitle" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardProfileAvatar"
@@ -84,28 +82,27 @@
                 android:layout_height="60dp"
                 android:layout_marginStart="20dp"
                 android:layout_marginTop="18dp"
-                app:cardBackgroundColor="#EAF5F2"
+                app:cardBackgroundColor="@color/color_primary_tint_2"
                 app:cardCornerRadius="30dp"
                 app:cardElevation="0dp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvProfileHeaderTitle"
-                app:strokeColor="#59FFFFFF"
+                app:strokeColor="@color/color_text_on_primary"
                 app:strokeWidth="2dp">
 
                 <ImageView
                     android:id="@+id/ivProfileAvatar"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:contentDescription="Ảnh đại diện"
-                    android:scaleType="centerCrop"
-                    tools:ignore="HardcodedText" />
+                    android:contentDescription="@string/profile_anh_dai_dien"
+                    android:scaleType="centerCrop" />
 
                 <TextView
                     android:id="@+id/tvProfileInitials"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:textColor="#0F7A63"
+                    android:textColor="@color/color_primary"
                     android:textSize="20sp"
                     android:textStyle="bold"
                     tools:text="TT" />
@@ -120,7 +117,7 @@
                 android:layout_marginEnd="10dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/color_text_on_primary"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@id/btnEditProfile"
@@ -137,7 +134,7 @@
                 android:layout_marginEnd="10dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#CCFFFFFF"
+                android:textColor="@color/color_text_on_primary_80"
                 android:textSize="13sp"
                 app:layout_constraintEnd_toStartOf="@id/btnEditProfile"
                 app:layout_constraintStart_toEndOf="@id/cardProfileAvatar"
@@ -150,7 +147,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
                 android:layout_marginTop="4dp"
-                app:cardBackgroundColor="#26FFFFFF"
+                app:cardBackgroundColor="@color/color_header_btn_bg"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
                 app:layout_constraintStart_toEndOf="@id/cardProfileAvatar"
@@ -165,7 +162,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="10dp"
                     android:paddingBottom="2dp"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/color_text_on_primary"
                     android:textSize="11sp"
                     tools:text="Thành viên · 1 chuyến đi" />
 
@@ -183,17 +180,16 @@
                 android:minHeight="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="Sửa"
+                android:text="@string/profile_sua"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/color_text_on_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#26FFFFFF"
+                app:backgroundTint="@color/color_header_btn_bg"
                 app:cornerRadius="16dp"
                 app:layout_constraintBottom_toBottomOf="@id/cardProfileAvatar"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/cardProfileAvatar"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="@id/cardProfileAvatar" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardProfileStats"
@@ -202,13 +198,13 @@
                 android:layout_marginStart="18dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginEnd="18dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/cardProfileBadge"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/color_divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -231,21 +227,19 @@
                             android:id="@+id/tvStatTripsCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textColor="#0F7A63"
+                            android:text="@string/symbol_zero"
+                            android:textColor="@color/color_primary"
                             android:textSize="18sp"
-                            android:textStyle="bold"
-                            tools:ignore="HardcodedText" />
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvStatTripsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Chuyến đi"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp"
-                            tools:ignore="HardcodedText" />
+                            android:text="@string/profile_chuyen_di"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
 
                     </LinearLayout>
 
@@ -253,7 +247,7 @@
                         android:id="@+id/viewStatDivider1"
                         android:layout_width="1dp"
                         android:layout_height="34dp"
-                        android:background="#E5E7EB" />
+                        android:background="@color/color_divider" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -266,21 +260,19 @@
                             android:id="@+id/tvStatFavoritesCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textColor="#0F172A"
+                            android:text="@string/symbol_zero"
+                            android:textColor="@color/color_primary"
                             android:textSize="18sp"
-                            android:textStyle="bold"
-                            tools:ignore="HardcodedText" />
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvStatFavoritesLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Điểm đã lưu"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp"
-                            tools:ignore="HardcodedText" />
+                            android:text="@string/profile_diem_da_luu"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
 
                     </LinearLayout>
 
@@ -288,9 +280,10 @@
                         android:id="@+id/viewStatDivider2"
                         android:layout_width="1dp"
                         android:layout_height="34dp"
-                        android:background="#E5E7EB" />
+                        android:background="@color/color_divider" />
 
                     <LinearLayout
+                        android:id="@+id/layoutStatReviews"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -301,21 +294,19 @@
                             android:id="@+id/tvStatReviewsCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0"
-                            android:textColor="#0F172A"
+                            android:text="@string/symbol_zero"
+                            android:textColor="@color/color_primary"
                             android:textSize="18sp"
-                            android:textStyle="bold"
-                            tools:ignore="HardcodedText" />
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvStatReviewsLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Đánh giá"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp"
-                            tools:ignore="HardcodedText" />
+                            android:text="@string/profile_danh_gia"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
 
                     </LinearLayout>
 
@@ -330,13 +321,13 @@
                 android:layout_marginStart="18dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="18dp"
-                app:cardBackgroundColor="#FFFFFF"
+                app:cardBackgroundColor="@color/color_bg_surface"
                 app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/cardProfileStats"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/color_divider"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -360,8 +351,8 @@
                             android:id="@+id/cardMenuPrepIcon"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            app:cardBackgroundColor="#EAF5F2"
-                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/color_primary_tint_2"
+                            app:cardCornerRadius="18dp"
                             app:cardElevation="0dp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -373,10 +364,9 @@
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:layout_gravity="center"
-                                android:contentDescription="Chuẩn bị và báo thức"
+                                android:contentDescription="@string/profile_chuan_bi_va_bao_thuc"
                                 android:src="@android:drawable/ic_lock_idle_alarm"
-                                app:tint="#0F7A63"
-                                tools:ignore="HardcodedText" />
+                                app:tint="@color/color_primary" />
 
                         </com.google.android.material.card.MaterialCardView>
 
@@ -386,14 +376,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:layout_marginEnd="8dp"
-                            android:text="Chuẩn bị &amp; Báo thức"
-                            android:textColor="#0F172A"
+                            android:text="@string/profile_chuan_bi_bao_thuc"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuPrepChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuPrepIcon"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                         <TextView
                             android:id="@+id/tvMenuPrepSubtitle"
@@ -404,26 +393,24 @@
                             android:layout_marginEnd="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Cấu hình giờ dậy &amp; báo thức thông minh"
-                            android:textColor="#6B7280"
+                            android:text="@string/profile_cau_hinh_gio_day_bao"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuPrepChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuPrepIcon"
-                            app:layout_constraintTop_toBottomOf="@id/tvMenuPrepTitle"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toBottomOf="@id/tvMenuPrepTitle" />
 
                         <TextView
                             android:id="@+id/tvMenuPrepChevron"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="#94A3B8"
+                            android:text="@string/symbol_chevron"
+                            android:textColor="@color/color_chevron"
                             android:textSize="20sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -431,7 +418,7 @@
                         android:id="@+id/viewMenuDivider1"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#E5E7EB" />
+                        android:background="@color/color_divider" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/layoutMenuFavorites"
@@ -449,8 +436,8 @@
                             android:id="@+id/cardMenuFavoritesIcon"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            app:cardBackgroundColor="#EAF5F2"
-                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/color_primary_tint_2"
+                            app:cardCornerRadius="18dp"
                             app:cardElevation="0dp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -462,11 +449,10 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:gravity="center"
-                                android:text="♡"
-                                android:textColor="#0F7A63"
+                                android:text="@string/symbol_heart_outline"
+                                android:textColor="@color/color_primary"
                                 android:textSize="18sp"
-                                android:textStyle="bold"
-                                tools:ignore="HardcodedText" />
+                                android:textStyle="bold" />
 
                         </com.google.android.material.card.MaterialCardView>
 
@@ -476,14 +462,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:layout_marginEnd="8dp"
-                            android:text="Địa điểm yêu thích"
-                            android:textColor="#0F172A"
+                            android:text="@string/profile_dia_diem_yeu_thich"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuFavoritesChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuFavoritesIcon"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                         <TextView
                             android:id="@+id/tvMenuFavoritesSubtitle"
@@ -494,26 +479,24 @@
                             android:layout_marginEnd="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="0 địa điểm đã lưu"
-                            android:textColor="#6B7280"
+                            android:text="@string/profile_0_dia_diem_da_luu"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuFavoritesChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuFavoritesIcon"
-                            app:layout_constraintTop_toBottomOf="@id/tvMenuFavoritesTitle"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toBottomOf="@id/tvMenuFavoritesTitle" />
 
                         <TextView
                             android:id="@+id/tvMenuFavoritesChevron"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="#94A3B8"
+                            android:text="@string/symbol_chevron"
+                            android:textColor="@color/color_chevron"
                             android:textSize="20sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -521,7 +504,7 @@
                         android:id="@+id/viewMenuDivider2"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#E5E7EB" />
+                        android:background="@color/color_divider" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/layoutMenuExpense"
@@ -539,8 +522,8 @@
                             android:id="@+id/cardMenuExpenseIcon"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            app:cardBackgroundColor="#EAF5F2"
-                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/color_primary_tint_2"
+                            app:cardCornerRadius="18dp"
                             app:cardElevation="0dp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -552,10 +535,9 @@
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:layout_gravity="center"
-                                android:contentDescription="Quản lý dư nợ"
+                                android:contentDescription="@string/profile_quan_ly_du_no"
                                 android:src="@android:drawable/ic_menu_agenda"
-                                app:tint="#0F7A63"
-                                tools:ignore="HardcodedText" />
+                                app:tint="@color/color_primary" />
 
                         </com.google.android.material.card.MaterialCardView>
 
@@ -565,14 +547,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:layout_marginEnd="8dp"
-                            android:text="Quản lý dư nợ &amp; VietQR"
-                            android:textColor="#0F172A"
+                            android:text="@string/profile_quan_ly_du_no_vietqr"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuExpenseChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuExpenseIcon"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                         <TextView
                             android:id="@+id/tvMenuExpenseSubtitle"
@@ -583,26 +564,24 @@
                             android:layout_marginEnd="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Theo dõi chi tiêu và thanh toán nhóm"
-                            android:textColor="#6B7280"
+                            android:text="@string/profile_theo_doi_chi_tieu_va"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuExpenseChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuExpenseIcon"
-                            app:layout_constraintTop_toBottomOf="@id/tvMenuExpenseTitle"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toBottomOf="@id/tvMenuExpenseTitle" />
 
                         <TextView
                             android:id="@+id/tvMenuExpenseChevron"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="#94A3B8"
+                            android:text="@string/symbol_chevron"
+                            android:textColor="@color/color_chevron"
                             android:textSize="20sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -610,7 +589,7 @@
                         android:id="@+id/viewMenuDivider3"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#E5E7EB" />
+                        android:background="@color/color_divider" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/layoutMenuExport"
@@ -628,8 +607,8 @@
                             android:id="@+id/cardMenuExportIcon"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            app:cardBackgroundColor="#EAF5F2"
-                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/color_primary_tint_2"
+                            app:cardCornerRadius="18dp"
                             app:cardElevation="0dp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -641,10 +620,9 @@
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:layout_gravity="center"
-                                android:contentDescription="Xuất báo cáo"
+                                android:contentDescription="@string/profile_xuat_bao_cao"
                                 android:src="@android:drawable/ic_menu_save"
-                                app:tint="#0F7A63"
-                                tools:ignore="HardcodedText" />
+                                app:tint="@color/color_primary" />
 
                         </com.google.android.material.card.MaterialCardView>
 
@@ -654,14 +632,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:layout_marginEnd="8dp"
-                            android:text="Xuất báo cáo chuyến đi"
-                            android:textColor="#0F172A"
+                            android:text="@string/profile_xuat_bao_cao_chuyen_di"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuExportChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuExportIcon"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                         <TextView
                             android:id="@+id/tvMenuExportSubtitle"
@@ -672,26 +649,24 @@
                             android:layout_marginEnd="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Tệp PDF / Bảng tính Excel"
-                            android:textColor="#6B7280"
+                            android:text="@string/profile_tep_pdf_bang_tinh_excel"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuExportChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuExportIcon"
-                            app:layout_constraintTop_toBottomOf="@id/tvMenuExportTitle"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toBottomOf="@id/tvMenuExportTitle" />
 
                         <TextView
                             android:id="@+id/tvMenuExportChevron"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="#94A3B8"
+                            android:text="@string/symbol_chevron"
+                            android:textColor="@color/color_chevron"
                             android:textSize="20sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -699,7 +674,7 @@
                         android:id="@+id/viewMenuDivider4"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="#E5E7EB" />
+                        android:background="@color/color_divider" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:id="@+id/layoutMenuSettings"
@@ -717,8 +692,8 @@
                             android:id="@+id/cardMenuSettingsIcon"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
-                            app:cardBackgroundColor="#EAF5F2"
-                            app:cardCornerRadius="14dp"
+                            app:cardBackgroundColor="@color/color_primary_tint_2"
+                            app:cardCornerRadius="18dp"
                             app:cardElevation="0dp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintStart_toStartOf="parent"
@@ -730,10 +705,9 @@
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:layout_gravity="center"
-                                android:contentDescription="Cài đặt ứng dụng"
+                                android:contentDescription="@string/profile_cai_dat_ung_dung"
                                 android:src="@android:drawable/ic_menu_preferences"
-                                app:tint="#0F7A63"
-                                tools:ignore="HardcodedText" />
+                                app:tint="@color/color_primary" />
 
                         </com.google.android.material.card.MaterialCardView>
 
@@ -743,14 +717,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
                             android:layout_marginEnd="8dp"
-                            android:text="Cài đặt ứng dụng"
-                            android:textColor="#0F172A"
+                            android:text="@string/profile_cai_dat_ung_dung"
+                            android:textColor="@color/color_text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuSettingsChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuSettingsIcon"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                         <TextView
                             android:id="@+id/tvMenuSettingsSubtitle"
@@ -761,26 +734,24 @@
                             android:layout_marginEnd="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Giao diện tối, thông báo, đổi tài khoản Demo"
-                            android:textColor="#6B7280"
+                            android:text="@string/profile_settings_subtitle"
+                            android:textColor="@color/color_text_secondary"
                             android:textSize="12sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/tvMenuSettingsChevron"
                             app:layout_constraintStart_toEndOf="@id/cardMenuSettingsIcon"
-                            app:layout_constraintTop_toBottomOf="@id/tvMenuSettingsTitle"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toBottomOf="@id/tvMenuSettingsTitle" />
 
                         <TextView
                             android:id="@+id/tvMenuSettingsChevron"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="#94A3B8"
+                            android:text="@string/symbol_chevron"
+                            android:textColor="@color/color_chevron"
                             android:textSize="20sp"
                             app:layout_constraintBottom_toBottomOf="parent"
                             app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="parent"
-                            tools:ignore="HardcodedText" />
+                            app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -795,13 +766,13 @@
                 android:layout_marginStart="18dp"
                 android:layout_marginTop="14dp"
                 android:layout_marginEnd="18dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="24dp"
+                app:cardBackgroundColor="@color/color_bg_surface"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/cardProfileMenu"
-                app:strokeColor="#E5E7EB"
+                app:strokeColor="@color/error_border"
                 app:strokeWidth="1dp">
 
                 <com.google.android.material.button.MaterialButton
@@ -811,12 +782,11 @@
                     android:layout_height="50dp"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
-                    android:text="Đăng xuất tài khoản"
+                    android:text="@string/profile_dang_xuat_tai_khoan"
                     android:textAllCaps="false"
-                    android:textColor="#FF3B30"
+                    android:textColor="@color/color_error_danger"
                     android:textSize="15sp"
-                    android:textStyle="bold"
-                    tools:ignore="HardcodedText" />
+                    android:textStyle="bold" />
 
             </com.google.android.material.card.MaterialCardView>
 
@@ -839,11 +809,10 @@
                     android:id="@+id/tvProfileEmptyTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chưa đăng nhập tài khoản"
-                    android:textColor="#0F172A"
+                    android:text="@string/profile_chua_dang_nhap_tai_khoan"
+                    android:textColor="@color/color_text_primary"
                     android:textSize="16sp"
-                    android:textStyle="bold"
-                    tools:ignore="HardcodedText" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvProfileEmptySubtitle"
@@ -851,10 +820,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="Mở Cài đặt để chọn nhanh một tài khoản Demo"
-                    android:textColor="#6B7280"
-                    android:textSize="13sp"
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/profile_signed_out_subtitle"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="13sp" />
 
             </LinearLayout>
 

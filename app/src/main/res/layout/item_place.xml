@@ -9,10 +9,10 @@
     android:layout_marginTop="5dp"
     android:layout_marginEnd="18dp"
     android:layout_marginBottom="5dp"
-    app:cardBackgroundColor="#FFFFFF"
+    app:cardBackgroundColor="@color/color_bg_surface"
     app:cardCornerRadius="24dp"
     app:cardElevation="0dp"
-    app:strokeColor="#E5E7EB"
+    app:strokeColor="@color/color_divider"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -24,7 +24,7 @@
             android:id="@+id/cardPlaceThumb"
             android:layout_width="56dp"
             android:layout_height="56dp"
-            app:cardBackgroundColor="#EAF5F2"
+            app:cardBackgroundColor="@color/color_primary_tint_2"
             app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -36,10 +36,9 @@
                 android:id="@+id/ivPlaceThumb"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="#EAF5F2"
-                android:contentDescription="Ảnh địa điểm"
-                android:scaleType="centerCrop"
-                tools:ignore="HardcodedText" />
+                android:background="@color/color_primary_tint_2"
+                android:contentDescription="@string/place_item_anh_dia_diem"
+                android:scaleType="centerCrop" />
 
         </com.google.android.material.card.MaterialCardView>
 
@@ -51,7 +50,7 @@
             android:layout_marginEnd="10dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#0F172A"
+            android:textColor="@color/color_text_primary"
             android:textSize="15sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@id/btnSelectPlace"
@@ -68,7 +67,7 @@
             android:layout_marginEnd="10dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#6B7280"
+            android:textColor="@color/color_text_secondary"
             android:textSize="12sp"
             app:layout_constraintEnd_toStartOf="@id/btnSelectPlace"
             app:layout_constraintStart_toEndOf="@id/cardPlaceThumb"
@@ -84,7 +83,7 @@
             android:layout_marginEnd="10dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#0F7A63"
+            android:textColor="@color/color_primary"
             android:textSize="12sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -106,17 +105,16 @@
             android:paddingTop="0dp"
             android:paddingEnd="12dp"
             android:paddingBottom="0dp"
-            android:text="+ Thêm"
+            android:text="@string/place_item_them"
             android:textAllCaps="false"
-            android:textColor="#0F7A63"
+            android:textColor="@color/color_primary"
             android:textSize="13sp"
             android:textStyle="bold"
-            app:backgroundTint="#F0F7F5"
+            app:backgroundTint="@color/color_primary_tint"
             app:cornerRadius="16dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:ignore="HardcodedText" />
+            app:layout_constraintTop_toTopOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

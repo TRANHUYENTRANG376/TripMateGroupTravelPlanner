@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#EAECEF">
+    android:background="@color/color_map_placeholder">
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/mapContainer"
@@ -22,13 +22,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="8dp"
-        app:cardBackgroundColor="#F2FFFFFF"
+        app:cardBackgroundColor="@color/color_map_float_bg"
         app:cardCornerRadius="21dp"
         app:cardElevation="4dp"
         app:layout_constraintEnd_toStartOf="@id/btnRecenterMap"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
+        app:strokeColor="@color/color_divider"
         app:strokeWidth="1dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -40,13 +40,12 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:layout_marginStart="14dp"
-                android:contentDescription="Tìm kiếm bản đồ"
+                android:contentDescription="@string/map_tim_kiem_ban_do"
                 android:src="@android:drawable/ic_menu_search"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:tint="#0F7A63"
-                tools:ignore="HardcodedText" />
+                app:tint="@color/color_primary" />
 
             <TextView
                 android:id="@+id/tvMapHeaderTitle"
@@ -56,15 +55,14 @@
                 android:layout_marginEnd="14dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Ngày 1 · Đà Nẵng (4 điểm)"
-                android:textColor="#0F172A"
+                android:text="@string/map_ngay_1_da_nang_4"
+                android:textColor="@color/color_text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/ivMapSearchIcon"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -85,15 +83,14 @@
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
-        android:text="◎"
-        android:textColor="#0F7A63"
+        android:text="@string/symbol_target"
+        android:textColor="@color/color_primary"
         android:textSize="18sp"
-        app:backgroundTint="#F2FFFFFF"
+        app:backgroundTint="@color/color_map_float_bg"
         app:cornerRadius="21dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
-        tools:ignore="HardcodedText" />
+        app:strokeColor="@color/color_divider" />
 
     <HorizontalScrollView
         android:id="@+id/hsvMapDays"
@@ -119,17 +116,87 @@
 
     </HorizontalScrollView>
 
+    <HorizontalScrollView
+        android:id="@+id/hsvMapFilters"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:clipToPadding="false"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:scrollbars="none"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/hsvMapDays">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cgMapFilters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="8dp"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipMapAll"
+                style="@style/Widget.TripMate.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/map_filter_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipMapSchedule"
+                style="@style/Widget.TripMate.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/map_filter_schedule" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipMapFood"
+                style="@style/Widget.TripMate.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/map_filter_food" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipMapHotel"
+                style="@style/Widget.TripMate.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/map_filter_hotel" />
+        </com.google.android.material.chip.ChipGroup>
+
+    </HorizontalScrollView>
+
+    <ImageButton
+        android:id="@+id/btnMyLocation"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_back_button"
+        android:contentDescription="@string/map_cd_my_location"
+        android:elevation="4dp"
+        android:padding="11dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_my_location"
+        app:layout_constraintBottom_toTopOf="@id/cardRouteBottomSheet"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:tint="@color/color_primary" />
+
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardRouteBottomSheet"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/color_bg_surface"
         app:cardCornerRadius="28dp"
         app:cardElevation="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:strokeColor="#E5E7EB"
+        app:strokeColor="@color/color_divider"
         app:strokeWidth="1dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -144,7 +211,7 @@
                 android:id="@+id/viewSheetHandle"
                 android:layout_width="36dp"
                 android:layout_height="4dp"
-                android:background="#CBD5E1"
+                android:background="@color/color_sheet_handle"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -157,14 +224,13 @@
                 android:layout_marginEnd="10dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Lộ trình Ngày 1 · 18,5 km"
-                android:textColor="#0F172A"
+                android:text="@string/map_lo_trinh_ngay_1_18"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@id/btnNavigateMaps"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/viewSheetHandle"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/viewSheetHandle" />
 
             <TextView
                 android:id="@+id/tvRouteSummary"
@@ -174,17 +240,16 @@
                 android:layout_marginEnd="10dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="18,5 km · Ước tính 45 phút lái xe"
-                android:textColor="#6B7280"
+                android:text="@string/map_18_5_km_uoc_tinh"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="12sp"
                 app:layout_constraintEnd_toStartOf="@id/btnNavigateMaps"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvRouteTitle"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/tvRouteTitle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnNavigateMaps"
-                style="@style/Widget.Material3.Button.UnelevatedButton"
+                style="@style/Widget.TripMate.Button.Unelevated"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:insetTop="0dp"
@@ -193,24 +258,23 @@
                 android:minHeight="0dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="Dẫn đường"
+                android:text="@string/map_dan_duong"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/color_text_on_button_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#0F7A63"
+                app:backgroundTint="@color/color_primary"
                 app:cornerRadius="18dp"
                 app:layout_constraintBottom_toBottomOf="@id/tvRouteSummary"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/tvRouteTitle"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="@id/tvRouteTitle" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSelectedStop"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#F2F2F7"
+                app:cardBackgroundColor="@color/color_bg_screen"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -228,7 +292,7 @@
                         android:id="@+id/cardSelectedStopThumb"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
-                        app:cardBackgroundColor="#EAF5F2"
+                        app:cardBackgroundColor="@color/color_primary_tint_2"
                         app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:layout_constraintBottom_toBottomOf="parent"
@@ -240,10 +304,9 @@
                             android:id="@+id/ivSelectedStopThumb"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:background="#EAF5F2"
-                            android:contentDescription="Ảnh điểm dừng"
-                            android:scaleType="centerCrop"
-                            tools:ignore="HardcodedText" />
+                            android:background="@color/color_primary_tint_2"
+                            android:contentDescription="@string/map_anh_diem_dung"
+                            android:scaleType="centerCrop" />
 
                     </com.google.android.material.card.MaterialCardView>
 
@@ -252,7 +315,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
-                        android:textColor="#0F7A63"
+                        android:textColor="@color/color_primary"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -267,7 +330,7 @@
                         android:layout_marginStart="10dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="#0F172A"
+                        android:textColor="@color/color_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -282,7 +345,7 @@
                         android:layout_marginStart="10dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="#6B7280"
+                        android:textColor="@color/color_text_secondary"
                         android:textSize="11sp"
                         app:layout_constraintBottom_toBottomOf="@id/cardSelectedStopThumb"
                         app:layout_constraintEnd_toEndOf="parent"
@@ -301,15 +364,14 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:padding="12dp"
-                android:text="Chưa có điểm dừng nào trong ngày này"
-                android:textColor="#6B7280"
+                android:text="@string/map_chua_co_diem_dung_nao"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="13sp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvRouteSummary"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/tvRouteSummary" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

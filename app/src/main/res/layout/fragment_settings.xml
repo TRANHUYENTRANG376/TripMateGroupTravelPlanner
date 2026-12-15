@@ -5,66 +5,31 @@
     android:id="@+id/layoutSettingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F6F7">
+    android:background="@color/color_bg_screen">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnBack"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="12dp"
-        android:contentDescription="Quay lại"
-        android:insetLeft="0dp"
-        android:insetTop="0dp"
-        android:insetRight="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="0dp"
-        android:minHeight="0dp"
-        android:padding="0dp"
-        android:text="‹"
-        android:textColor="#0F172A"
-        android:textSize="22sp"
-        app:backgroundTint="#FFFFFF"
-        app:cornerRadius="20dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
-        tools:ignore="HardcodedText" />
-
-    <TextView
-        android:id="@+id/tvSettingsTitle"
+    <include
+        android:id="@+id/header"
+        layout="@layout/layout_screen_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="58dp"
-        android:gravity="center"
-        android:letterSpacing="-0.02"
-        android:text="Cài đặt"
-        android:textColor="#0F172A"
-        android:textSize="17sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@id/btnBack"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/btnBack"
-        app:layout_constraintTop_toTopOf="@id/btnBack"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardSettingsOptions"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="18dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="26dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="20dp"
+        app:cardBackgroundColor="@color/color_bg_surface"
+        app:cardCornerRadius="24dp"
         app:cardElevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/btnBack"
-        app:strokeColor="#E5E7EB"
-        app:strokeWidth="1dp">
+        app:layout_constraintTop_toBottomOf="@id/header"
+        app:strokeWidth="0dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -77,13 +42,12 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="18dp"
                 android:layout_marginEnd="12dp"
-                android:text="Thông báo đẩy"
-                android:textColor="#0F172A"
+                android:text="@string/settings_thong_bao_day"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 app:layout_constraintEnd_toStartOf="@id/swPushNotifications"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="parent" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swPushNotifications"
@@ -100,7 +64,7 @@
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_marginTop="18dp"
-                android:background="#E5E7EB"
+                android:background="@color/color_divider"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvPushNotificationLabel" />
@@ -112,13 +76,12 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="18dp"
                 android:layout_marginEnd="12dp"
-                android:text="Giao diện tối (Dark Mode)"
-                android:textColor="#0F172A"
+                android:text="@string/settings_giao_dien_toi_dark_mode"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 app:layout_constraintEnd_toStartOf="@id/swDarkMode"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/viewSettingsDivider1"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/viewSettingsDivider1" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/swDarkMode"
@@ -135,79 +98,83 @@
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_marginTop="18dp"
-                android:background="#E5E7EB"
+                android:background="@color/color_divider"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvDarkModeLabel" />
 
             <TextView
                 android:id="@+id/tvLanguageLabel"
+                android:alpha="0.5"
+                android:enabled="false"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="12dp"
-                android:text="Ngôn ngữ"
-                android:textColor="#0F172A"
+                android:text="@string/settings_ngon_ngu"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 app:layout_constraintEnd_toStartOf="@id/tvLanguageValue"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/viewSettingsDivider2"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/viewSettingsDivider2" />
 
             <TextView
                 android:id="@+id/tvLanguageValue"
+                android:alpha="0.5"
+                android:enabled="false"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="16dp"
-                android:text="Tiếng Việt"
-                android:textColor="#6B7280"
+                android:text="@string/settings_tieng_viet"
+                android:textColor="@color/color_text_secondary"
                 android:textSize="14sp"
                 app:layout_constraintBottom_toBottomOf="@id/tvLanguageLabel"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/tvLanguageLabel"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="@id/tvLanguageLabel" />
 
             <View
                 android:id="@+id/viewSettingsDivider3"
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_marginTop="16dp"
-                android:background="#E5E7EB"
+                android:background="@color/color_divider"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvLanguageLabel" />
 
             <TextView
                 android:id="@+id/tvCurrencyLabel"
+                android:alpha="0.5"
+                android:enabled="false"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="12dp"
                 android:layout_marginBottom="16dp"
-                android:text="Đơn vị tiền tệ"
-                android:textColor="#0F172A"
+                android:text="@string/settings_don_vi_tien_te"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toStartOf="@id/tvCurrencyValue"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/viewSettingsDivider3"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toBottomOf="@id/viewSettingsDivider3" />
 
             <TextView
                 android:id="@+id/tvCurrencyValue"
+                android:alpha="0.5"
+                android:enabled="false"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="16dp"
-                android:text="VND (đ)"
-                android:textColor="#0F7A63"
+                android:text="@string/settings_vnd_d"
+                android:textColor="@color/color_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:layout_constraintBottom_toBottomOf="@id/tvCurrencyLabel"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/tvCurrencyLabel"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="@id/tvCurrencyLabel" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -222,13 +189,14 @@
         android:layout_marginTop="20dp"
         android:layout_marginEnd="16dp"
         android:minHeight="52dp"
-        android:text="Đăng xuất"
+        android:text="@string/settings_dang_xuat"
         android:textColor="@color/color_error_danger"
-        app:strokeColor="@color/color_divider"
+        app:backgroundTint="@color/color_bg_surface"
+        app:cornerRadius="26dp"
+        app:strokeColor="@color/error_border"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/cardSettingsOptions"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toBottomOf="@id/cardSettingsOptions" />
 
     <TextView
         android:id="@+id/tvAppVersion"
@@ -239,12 +207,11 @@
         android:layout_marginBottom="18dp"
         android:gravity="center"
         android:paddingTop="6dp"
-        android:text="TripMate Android · Phiên bản 1.0.0"
-        android:textColor="#6B7280"
+        android:text="@string/settings_tripmate_android_phien_ban_1"
+        android:textColor="@color/color_text_secondary"
         android:textSize="12sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

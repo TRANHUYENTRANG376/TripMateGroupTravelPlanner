@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F2F7">
+    android:background="@color/color_bg_screen">
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBack"
@@ -20,15 +20,14 @@
         android:minWidth="0dp"
         android:minHeight="0dp"
         android:padding="0dp"
-        android:text="‹"
-        android:textColor="#0F172A"
+        android:text="@string/symbol_back"
+        android:textColor="@color/color_text_primary"
         android:textSize="22sp"
-        app:backgroundTint="#FFFFFF"
+        app:backgroundTint="@color/color_bg_surface"
         app:cornerRadius="19dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="#E5E7EB"
-        tools:ignore="HardcodedText" />
+        app:strokeColor="@color/color_divider" />
 
     <TextView
         android:id="@+id/tvReviewScreenTitle"
@@ -38,15 +37,14 @@
         android:layout_marginEnd="56dp"
         android:gravity="center"
         android:letterSpacing="-0.02"
-        android:text="Viết đánh giá"
-        android:textColor="#0F172A"
+        android:text="@string/review_viet_danh_gia"
+        android:textColor="@color/color_text_primary"
         android:textSize="17sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/btnBack"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/btnBack"
-        app:layout_constraintTop_toTopOf="@id/btnBack"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toTopOf="@id/btnBack" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardRatingHeader"
@@ -55,13 +53,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="18dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/color_bg_surface"
         app:cardCornerRadius="26dp"
         app:cardElevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnBack"
-        app:strokeColor="#E5E7EB"
+        app:strokeColor="@color/color_divider"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -79,21 +77,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="Bán đảo Sơn Trà &amp; Chùa Linh Ứng"
-                android:textColor="#0F172A"
+                android:text="@string/review_ban_dao_son_tra_chua"
+                android:textColor="@color/color_text_primary"
                 android:textSize="15sp"
-                android:textStyle="bold"
-                tools:ignore="HardcodedText" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvRatingPrompt"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Trải nghiệm thực tế của bạn thế nào?"
-                android:textColor="#6B7280"
-                android:textSize="12sp"
-                tools:ignore="HardcodedText" />
+                android:text="@string/review_trai_nghiem_thuc_te_cua"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="12sp" />
 
             <LinearLayout
                 android:id="@+id/layoutStarRating"
@@ -116,10 +112,9 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    android:text="★"
-                    android:textColor="#0F7A63"
-                    android:textSize="28sp"
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/symbol_star"
+                    android:textColor="@color/color_primary"
+                    android:textSize="28sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStar2"
@@ -134,10 +129,9 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    android:text="★"
-                    android:textColor="#0F7A63"
-                    android:textSize="28sp"
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/symbol_star"
+                    android:textColor="@color/color_primary"
+                    android:textSize="28sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStar3"
@@ -152,10 +146,9 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    android:text="★"
-                    android:textColor="#0F7A63"
-                    android:textSize="28sp"
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/symbol_star"
+                    android:textColor="@color/color_primary"
+                    android:textSize="28sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStar4"
@@ -170,10 +163,9 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    android:text="★"
-                    android:textColor="#0F7A63"
-                    android:textSize="28sp"
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/symbol_star"
+                    android:textColor="@color/color_primary"
+                    android:textSize="28sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStar5"
@@ -187,10 +179,9 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    android:text="★"
-                    android:textColor="#0F7A63"
-                    android:textSize="28sp"
-                    tools:ignore="HardcodedText" />
+                    android:text="@string/symbol_star"
+                    android:textColor="@color/color_primary"
+                    android:textSize="28sp" />
 
             </LinearLayout>
 
@@ -205,13 +196,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="18dp"
-        app:cardBackgroundColor="#FFFFFF"
+        app:cardBackgroundColor="@color/color_bg_surface"
         app:cardCornerRadius="26dp"
         app:cardElevation="0dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cardRatingHeader"
-        app:strokeColor="#E5E7EB"
+        app:strokeColor="@color/color_divider"
         app:strokeWidth="1dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
@@ -226,14 +217,13 @@
                 android:id="@+id/tvHighlightTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Điểm bạn ấn tượng"
-                android:textColor="#0F172A"
+                android:text="@string/review_diem_ban_an_tuong"
+                android:textColor="@color/color_text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:ignore="HardcodedText" />
+                app:layout_constraintTop_toTopOf="parent" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/cgHighlightTags"
@@ -253,10 +243,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
-                    android:text="Cảnh đẹp"
+                    android:text="@string/review_canh_dep"
                     android:textSize="12sp"
-                    app:checkedIconVisible="false"
-                    tools:ignore="HardcodedText" />
+                    app:checkedIconVisible="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipTagBreezy"
@@ -264,10 +253,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
-                    android:text="Thoáng mát"
+                    android:text="@string/review_thoang_mat"
                     android:textSize="12sp"
-                    app:checkedIconVisible="false"
-                    tools:ignore="HardcodedText" />
+                    app:checkedIconVisible="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipTagEasyAccess"
@@ -275,10 +263,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
-                    android:text="Dễ di chuyển"
+                    android:text="@string/review_de_di_chuyen"
                     android:textSize="12sp"
-                    app:checkedIconVisible="false"
-                    tools:ignore="HardcodedText" />
+                    app:checkedIconVisible="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipTagFreeEntry"
@@ -286,10 +273,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
-                    android:text="Miễn phí vé"
+                    android:text="@string/review_mien_phi_ve"
                     android:textSize="12sp"
-                    app:checkedIconVisible="false"
-                    tools:ignore="HardcodedText" />
+                    app:checkedIconVisible="false" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipTagPhotogenic"
@@ -297,10 +283,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checkable="true"
-                    android:text="Chụp ảnh đẹp"
+                    android:text="@string/review_chup_anh_dep"
                     android:textSize="12sp"
-                    app:checkedIconVisible="false"
-                    tools:ignore="HardcodedText" />
+                    app:checkedIconVisible="false" />
 
             </com.google.android.material.chip.ChipGroup>
 
@@ -310,21 +295,20 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Nhận xét của bạn"
-                app:boxBackgroundColor="#F2F2F7"
+                android:hint="@string/review_nhan_xet_cua_ban"
+                app:boxBackgroundColor="@color/color_bg_screen"
                 app:boxCornerRadiusBottomEnd="18dp"
                 app:boxCornerRadiusBottomStart="18dp"
                 app:boxCornerRadiusTopEnd="18dp"
                 app:boxCornerRadiusTopStart="18dp"
-                app:boxStrokeColor="#0F7A63"
+                app:boxStrokeColor="@color/color_primary"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="1dp"
-                app:hintTextColor="#0F7A63"
+                app:hintTextColor="@color/color_primary"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cgHighlightTags"
-                tools:ignore="HardcodedText">
+                app:layout_constraintTop_toBottomOf="@id/cgHighlightTags">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/edtReviewComment"
@@ -333,8 +317,8 @@
                     android:gravity="top|start"
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="3"
-                    android:textColor="#0F172A"
-                    android:textColorHint="#6B7280"
+                    android:textColor="@color/color_text_primary"
+                    android:textColorHint="@color/color_text_secondary"
                     android:textSize="13sp" />
 
             </com.google.android.material.textfield.TextInputLayout>
@@ -350,14 +334,13 @@
         android:layout_marginStart="18dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="18dp"
-        android:text="Đánh giá gần đây"
-        android:textColor="#6B7280"
+        android:text="@string/review_danh_gia_gan_day"
+        android:textColor="@color/color_text_secondary"
         android:textSize="13sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/cardReviewForm"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toBottomOf="@id/cardReviewForm" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvReviews"
@@ -378,28 +361,27 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="16dp"
-        android:text="Chưa có đánh giá nào, hãy là người đầu tiên chia sẻ!"
-        android:textColor="#6B7280"
+        android:text="@string/review_chua_co_danh_gia_nao"
+        android:textColor="@color/color_text_secondary"
         android:textSize="13sp"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/viewReviewBottomDivider"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvRecentReviewsHeader"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintTop_toBottomOf="@id/tvRecentReviewsHeader" />
 
     <View
         android:id="@+id/viewReviewBottomDivider"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:background="#E5E7EB"
+        android:background="@color/color_divider"
         app:layout_constraintBottom_toTopOf="@id/btnSubmitReview"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSubmitReview"
-        style="@style/Widget.Material3.Button.UnelevatedButton"
+        style="@style/Widget.TripMate.Button.Unelevated"
         android:layout_width="0dp"
         android:layout_height="50dp"
         android:layout_marginStart="18dp"
@@ -408,16 +390,15 @@
         android:layout_marginBottom="20dp"
         android:insetTop="0dp"
         android:insetBottom="0dp"
-        android:text="Gửi đánh giá"
+        android:text="@string/review_gui_danh_gia"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/button_primary_foreground"
         android:textSize="15sp"
         android:textStyle="bold"
-        app:backgroundTint="#0F7A63"
+        app:backgroundTint="@color/color_primary"
         app:cornerRadius="25dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        tools:ignore="HardcodedText" />
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
