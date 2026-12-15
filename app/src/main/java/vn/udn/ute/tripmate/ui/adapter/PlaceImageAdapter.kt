@@ -10,24 +10,29 @@ import coil.load
 import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.databinding.ItemPlaceImageBinding
 
+/** Ảnh địa điểm từ imageUrls (phần tử đầu là ảnh bìa), nạp bằng Coil (K-02, frame 17). */
 class PlaceImageAdapter(
-    private val onImageClick: (String, Int) -> Unit = { _, _ -> }
+    private val onImageClick: (String, Int) -> Unit = { _, _ -> },
 ) : ListAdapter<String, PlaceImageAdapter.PlaceImageViewHolder>(DiffCallback) {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaceImageViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int,
+    ): PlaceImageViewHolder {
         val binding = ItemPlaceImageBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return PlaceImageViewHolder(binding, onImageClick)
     }
 
-    override fun onBindViewHolder(holder: PlaceImageViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: PlaceImageViewHolder,
+        position: Int,
+    ) {
         holder.bind(getItem(position))
     }
 
     class PlaceImageViewHolder(
         private val binding: ItemPlaceImageBinding,
-        private val onImageClick: (String, Int) -> Unit
+        private val onImageClick: (String, Int) -> Unit,
     ) : RecyclerView.ViewHolder(binding.root) {
-
         private var item: String? = null
 
         init {
@@ -47,15 +52,21 @@ class PlaceImageAdapter(
                 error(R.color.color_primary_tint_2)
                 listener(
                     onSuccess = { _, _ -> binding.ivPlaceImagePlaceholder.isVisible = false },
-                    onError = { _, _ -> binding.ivPlaceImagePlaceholder.isVisible = true }
+                    onError = { _, _ -> binding.ivPlaceImagePlaceholder.isVisible = true },
                 )
             }
         }
     }
 
     private object DiffCallback : DiffUtil.ItemCallback<String>() {
-        override fun areItemsTheSame(oldItem: String, newItem: String): Boolean = oldItem == newItem
+        override fun areItemsTheSame(
+            oldItem: String,
+            newItem: String,
+        ): Boolean = oldItem == newItem
 
-        override fun areContentsTheSame(oldItem: String, newItem: String): Boolean = oldItem == newItem
+        override fun areContentsTheSame(
+            oldItem: String,
+            newItem: String,
+        ): Boolean = oldItem == newItem
     }
 }

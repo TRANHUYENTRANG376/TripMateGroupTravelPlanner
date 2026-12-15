@@ -10,26 +10,33 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.google.android.material.chip.Chip
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.databinding.ItemPlaceReviewBinding
 import vn.udn.ute.tripmate.model.PlaceReview
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
+/** Đánh giá gần đây của một địa điểm (K-02, frame 18). Mỗi người một đánh giá nên khóa so sánh là uid. */
 class PlaceReviewAdapter : ListAdapter<PlaceReview, PlaceReviewAdapter.ReviewViewHolder>(DiffCallback) {
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReviewViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int,
+    ): ReviewViewHolder {
         val binding = ItemPlaceReviewBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return ReviewViewHolder(binding)
     }
 
-    override fun onBindViewHolder(holder: ReviewViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: ReviewViewHolder,
+        position: Int,
+    ) {
         holder.bind(getItem(position))
     }
 
-    class ReviewViewHolder(private val binding: ItemPlaceReviewBinding) : RecyclerView.ViewHolder(binding.root) {
-
+    class ReviewViewHolder(
+        private val binding: ItemPlaceReviewBinding,
+    ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(review: PlaceReview) {
             val name = review.authorName.ifBlank { "Thành viên TripMate" }
             binding.tvReviewerName.text = name
@@ -72,17 +79,22 @@ class PlaceReviewAdapter : ListAdapter<PlaceReview, PlaceReviewAdapter.ReviewVie
                         chipStrokeWidth = 0f
                         textSize = 12f
                         setEnsureMinTouchTargetSize(false)
-                    }
+                    },
                 )
             }
         }
     }
 
     private object DiffCallback : DiffUtil.ItemCallback<PlaceReview>() {
-        override fun areItemsTheSame(oldItem: PlaceReview, newItem: PlaceReview): Boolean =
-            oldItem.uid == newItem.uid && oldItem.placeId == newItem.placeId
+        override fun areItemsTheSame(
+            oldItem: PlaceReview,
+            newItem: PlaceReview,
+        ): Boolean = oldItem.uid == newItem.uid && oldItem.placeId == newItem.placeId
 
-        override fun areContentsTheSame(oldItem: PlaceReview, newItem: PlaceReview): Boolean = oldItem == newItem
+        override fun areContentsTheSame(
+            oldItem: PlaceReview,
+            newItem: PlaceReview,
+        ): Boolean = oldItem == newItem
     }
 
     companion object {
