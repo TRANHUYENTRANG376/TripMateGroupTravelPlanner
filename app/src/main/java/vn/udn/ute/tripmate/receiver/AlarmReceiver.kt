@@ -11,15 +11,20 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import vn.udn.ute.tripmate.R
-import android.app.NotificationChannel
-import android.app.NotificationManager
+import vn.udn.ute.tripmate.utils.Constants
 
+/**
+ * Báo thức kêu (BAO_CAO Mục 4.6, DAC_TA_V7 K-05): chỉ dựng thông báo rồi kết thúc, không truy vấn mạng.
+ * Kênh "alarm" (Constants.NOTIFICATION_CHANNEL_ALARM) do TripMateApplication tạo sẵn.
+ */
 class AlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != ACTION_TRIP_ALARM) return
-
+        // Định danh nằm ở data URI tripmate://alarm/{tripId}/{alarmId}
         val alarmId = intent.data?.lastPathSegment ?: return
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -32,49 +37,47 @@ class AlarmReceiver : BroadcastReceiver() {
         val wakeTime = intent.getStringExtra(EXTRA_WAKE_UP_TIME_STR).orEmpty()
 
         val title = if (tripTitle.isNotBlank()) "Đến giờ dậy – $tripTitle" else "Đến giờ dậy rồi!"
-        val text = buildString {
-            if (wakeTime.isNotBlank()) append("Báo thức $wakeTime. ")
-            if (firstActivity.isNotBlank()) append("Hoạt động đầu tiên: $firstActivity")
-        }.trim().ifEmpty { "Đã đến giờ chuẩn bị cho chuyến đi." }
+        val text =
+            buildString {
+                if (wakeTime.isNotBlank()) append("Báo thức $wakeTime. ")
+                if (firstActivity.isNotBlank()) append("Hoạt động đầu tiên: $firstActivity")
+            }.trim().ifEmpty { "Đã đến giờ chuẩn bị cho chuyến đi." }
+
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val content = launch?.let {
-            PendingIntent.getActivity(
-                context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
-        ensureChannel(context)
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true)
-            .setContentIntent(content)
-            .build()
-
+        val content =
+            launch?.let {
+                PendingIntent.getActivity(
+                    context,
+                    0,
+                    it,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            }
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_alarm)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setContentIntent(content)
+                .build()
         try {
             NotificationManagerCompat.from(context).notify(alarmId.hashCode(), notification)
         } catch (_: SecurityException) {
-
+            // Quyền thông báo bị thu hồi giữa chừng: bỏ qua, không crash.
         }
     }
-    private fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Báo thức chuyến đi", NotificationManager.IMPORTANCE_HIGH)
-        )
-    }
+
     companion object {
         const val ACTION_TRIP_ALARM = "vn.udn.ute.tripmate.action.TRIP_ALARM"
         const val EXTRA_TRIP_TITLE = "extra_trip_title"
         const val EXTRA_FIRST_ACTIVITY_TITLE = "extra_first_activity_title"
         const val EXTRA_WAKE_UP_TIME_STR = "extra_wake_up_time_str"
-        const val CHANNEL_ID = "alarm"
+        const val CHANNEL_ID = Constants.NOTIFICATION_CHANNEL_ALARM
     }
 }
