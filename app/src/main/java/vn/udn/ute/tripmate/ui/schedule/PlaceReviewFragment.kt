@@ -28,8 +28,11 @@ import vn.udn.ute.tripmate.utils.showSnackbar
 import vn.udn.ute.tripmate.viewmodel.ScheduleViewModel
 import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
+/**
+ * Đánh giá địa điểm (K-02, frame 18): 1–5 sao, highlight tags, nhận xét; ghi places/{pid}/reviews/{uid}
+ * (mỗi người một đánh giá, gửi lại là sửa). Không ghi ratingAvg/reviewCount ở client.
+ */
 class PlaceReviewFragment : Fragment() {
-
     private var _binding: FragmentPlaceReviewBinding? = null
     private val binding get() = _binding!!
 
@@ -41,12 +44,19 @@ class PlaceReviewFragment : Fragment() {
     private var selectedRating = DEFAULT_RATING
     private var prefilledFromMyReview = false
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
         _binding = FragmentPlaceReviewBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
         super.onViewCreated(view, savedInstanceState)
         placeId = arguments?.getString(ARG_PLACE_ID).orEmpty()
         selectedRating = savedInstanceState?.getInt(STATE_RATING, DEFAULT_RATING) ?: DEFAULT_RATING
@@ -95,16 +105,20 @@ class PlaceReviewFragment : Fragment() {
         _binding = null
     }
 
-    private fun renderReviews(state: UiState<List<PlaceReview>>, adapter: PlaceReviewAdapter) {
+    private fun renderReviews(
+        state: UiState<List<PlaceReview>>,
+        adapter: PlaceReviewAdapter,
+    ) {
         val list = (state as? UiState.Success)?.data.orEmpty()
-        binding.tvRecentReviewsHeader.text = "Đánh giá gần đây (${list.size})"
+        binding.tvRecentReviewsHeader.text = getString(R.string.review_recent_header, list.size)
         binding.rvReviews.isVisible = list.isNotEmpty()
         binding.tvEmptyReviews.isVisible = list.isEmpty() && state !is UiState.Loading
         binding.tvEmptyReviews.text =
-            if (state is UiState.Error) state.message else "Chưa có đánh giá nào. Hãy là người đầu tiên!"
+            if (state is UiState.Error) state.message else getString(R.string.review_empty)
         adapter.submitList(list)
     }
 
+    /** Đã có đánh giá của mình thì điền sẵn một lần để sửa (ID = uid nên gửi lại là ghi đè). */
     private fun prefillMyReview(review: PlaceReview?) {
         if (review == null || prefilledFromMyReview) return
         prefilledFromMyReview = true
@@ -112,18 +126,22 @@ class PlaceReviewFragment : Fragment() {
         renderStars()
         binding.edtReviewComment.setText(review.comment)
         highlightChips().forEach { chip -> chip.isChecked = chip.text.toString().trim() in review.highlightTags }
-        binding.btnSubmitReview.text = "Cập nhật đánh giá"
+        binding.btnSubmitReview.text = getString(R.string.review_update_button)
     }
 
     private fun submitReview() {
         if (placeId.isEmpty()) return
-        val comment = binding.edtReviewComment.text?.toString()?.trim().orEmpty()
+        val comment =
+            binding.edtReviewComment.text
+                ?.toString()
+                ?.trim()
+                .orEmpty()
         if (comment.isEmpty()) {
-            binding.tilReviewComment.error = "Vui lòng nhập nhận xét của bạn"
+            binding.tilReviewComment.error = getString(R.string.review_comment_required)
             return
         }
         if (comment.length > MAX_COMMENT_LENGTH) {
-            binding.tilReviewComment.error = "Nhận xét tối đa $MAX_COMMENT_LENGTH ký tự"
+            binding.tilReviewComment.error = getString(R.string.review_comment_max, MAX_COMMENT_LENGTH)
             return
         }
         val tags = highlightChips().filter { it.isChecked }.map { it.text.toString().trim() }.filter { it.isNotEmpty() }
@@ -134,7 +152,7 @@ class PlaceReviewFragment : Fragment() {
             highlightTags = tags,
             comment = comment,
             authorName = user?.fullName.orEmpty(),
-            authorAvatarUrl = user?.avatarUrl.orEmpty()
+            authorAvatarUrl = user?.avatarUrl.orEmpty(),
         )
     }
 
@@ -148,25 +166,34 @@ class PlaceReviewFragment : Fragment() {
     private fun starButtons(): List<MaterialButton> =
         listOf(binding.btnStar1, binding.btnStar2, binding.btnStar3, binding.btnStar4, binding.btnStar5)
 
-    private fun highlightChips(): List<Chip> = listOf(
-        binding.chipTagScenic,
-        binding.chipTagBreezy,
-        binding.chipTagEasyAccess,
-        binding.chipTagFreeEntry,
-        binding.chipTagPhotogenic
-    )
+    private fun highlightChips(): List<Chip> =
+        listOf(
+            binding.chipTagScenic,
+            binding.chipTagBreezy,
+            binding.chipTagEasyAccess,
+            binding.chipTagFreeEntry,
+            binding.chipTagPhotogenic,
+        )
 
     private fun styleHighlightChips() {
         val context = requireContext()
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        val bgColors = ColorStateList(
-            states,
-            intArrayOf(ContextCompat.getColor(context, R.color.color_primary), ContextCompat.getColor(context, R.color.color_bg_screen))
-        )
-        val textColors = ColorStateList(
-            states,
-            intArrayOf(ContextCompat.getColor(context, R.color.color_text_on_primary), ContextCompat.getColor(context, R.color.color_text_primary))
-        )
+        val bgColors =
+            ColorStateList(
+                states,
+                intArrayOf(
+                    ContextCompat.getColor(context, R.color.color_primary),
+                    ContextCompat.getColor(context, R.color.color_bg_screen),
+                ),
+            )
+        val textColors =
+            ColorStateList(
+                states,
+                intArrayOf(
+                    ContextCompat.getColor(context, R.color.color_text_on_button_primary),
+                    ContextCompat.getColor(context, R.color.color_text_primary),
+                ),
+            )
         val density = resources.displayMetrics.density
         highlightChips().forEach { chip ->
             chip.chipBackgroundColor = bgColors
@@ -177,10 +204,11 @@ class PlaceReviewFragment : Fragment() {
     }
 
     private fun showEvent(event: UiEvent) {
-        val text = when (event) {
-            is UiEvent.Message -> event.text
-            is UiEvent.WriteFailed -> event.text
-        }
+        val text =
+            when (event) {
+                is UiEvent.Message -> event.text
+                is UiEvent.WriteFailed -> event.text
+            }
         binding.root.showSnackbar(text)
     }
 
@@ -191,8 +219,9 @@ class PlaceReviewFragment : Fragment() {
         private const val MAX_COMMENT_LENGTH = 1000
         private const val CHIP_RADIUS_DP = 18f
 
-        fun newInstance(placeId: String): PlaceReviewFragment = PlaceReviewFragment().apply {
-            arguments = Bundle().apply { putString(ARG_PLACE_ID, placeId) }
-        }
+        fun newInstance(placeId: String): PlaceReviewFragment =
+            PlaceReviewFragment().apply {
+                arguments = Bundle().apply { putString(ARG_PLACE_ID, placeId) }
+            }
     }
 }

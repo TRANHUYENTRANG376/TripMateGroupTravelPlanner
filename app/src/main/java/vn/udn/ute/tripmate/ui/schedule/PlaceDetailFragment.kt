@@ -21,8 +21,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.TripMateApplication
@@ -37,9 +35,14 @@ import vn.udn.ute.tripmate.ui.trip.openTripScreen
 import vn.udn.ute.tripmate.utils.showSnackbar
 import vn.udn.ute.tripmate.viewmodel.ScheduleViewModel
 import vn.udn.ute.tripmate.viewmodel.SessionViewModel
+import java.text.NumberFormat
+import java.util.Locale
 
+/**
+ * Chi tiết địa điểm (K-02, frame 17): ảnh imageUrls "1 / N ảnh" (Coil), điểm tính ở client từ đánh giá
+ * (gói Spark), yêu thích, chỉ đường bằng google.navigation: (bọc try/catch), thêm vào ngày đang chọn.
+ */
 class PlaceDetailFragment : Fragment() {
-
     private var _binding: FragmentPlaceDetailBinding? = null
     private val binding get() = _binding!!
 
@@ -50,12 +53,19 @@ class PlaceDetailFragment : Fragment() {
     private var snapHelper: PagerSnapHelper? = null
     private var currentPlace: Place? = null
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
         _binding = FragmentPlaceDetailBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
         super.onViewCreated(view, savedInstanceState)
         val placeId = arguments?.getString(ARG_PLACE_ID).orEmpty()
         if (placeId.isNotEmpty()) viewModel.openPlace(placeId)
@@ -64,11 +74,16 @@ class PlaceDetailFragment : Fragment() {
         binding.rvPlaceImages.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         binding.rvPlaceImages.adapter = imageAdapter
         snapHelper = PagerSnapHelper().also { it.attachToRecyclerView(binding.rvPlaceImages) }
-        binding.rvPlaceImages.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE) updateImageCounter()
-            }
-        })
+        binding.rvPlaceImages.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(
+                    recyclerView: RecyclerView,
+                    newState: Int,
+                ) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) updateImageCounter()
+                }
+            },
+        )
 
         binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         binding.btnShare.setOnClickListener { currentPlace?.let(::sharePlace) }
@@ -79,10 +94,12 @@ class PlaceDetailFragment : Fragment() {
         binding.btnAddToSchedule.setOnClickListener {
             val place = currentPlace ?: return@setOnClickListener
             if (session.currentTripId.value == null) {
-                binding.root.showSnackbar("Chưa chọn chuyến đi để thêm địa điểm")
+                binding.root.showSnackbar(getString(R.string.place_no_trip))
             } else {
                 viewModel.bind(session.currentTripId.value)
-                viewModel.addPlaceToSelectedDay(place)
+                if (!viewModel.addPlaceToSelectedDay(place)) {
+                    binding.root.showSnackbar(getString(R.string.state_empty_no_trip))
+                }
             }
         }
 
@@ -107,7 +124,10 @@ class PlaceDetailFragment : Fragment() {
         _binding = null
     }
 
-    private fun renderPlace(state: UiState<Place>, imageAdapter: PlaceImageAdapter) {
+    private fun renderPlace(
+        state: UiState<Place>,
+        imageAdapter: PlaceImageAdapter,
+    ) {
         val place = (state as? UiState.Success)?.data
         currentPlace = place
         binding.nsvPlaceDetail.isVisible = place != null
@@ -119,23 +139,26 @@ class PlaceDetailFragment : Fragment() {
             place != null -> {
                 binding.tvPlaceCategory.text = DailyActivityAdapter.categoryLabel(place.category.name)
                 binding.tvPlaceName.text = place.name
-                binding.tvPlaceAddress.text = place.address.ifBlank { "Đang cập nhật địa chỉ" }
-                binding.tvOpenHoursValue.text = place.openHours.ifBlank { "Cả ngày" }
+                binding.tvPlaceAddress.text = place.address.ifBlank { getString(R.string.place_address_pending) }
+                binding.tvOpenHoursValue.text = place.openHours.ifBlank { getString(R.string.place_open_all_day) }
                 binding.tvDurationValue.text = formatSuggestedDuration(place.suggestedDurationMin)
                 binding.tvTicketPriceValue.text = DailyActivityAdapter.formatCost(place.ticketPrice)
                 renderFavoriteButton(place.id in viewModel.favoriteIds.value)
                 renderHighlights(place.highlightsNote)
                 binding.ivEmptyPlaceImage.isVisible = place.imageUrls.isEmpty()
+                if (place.imageUrls.isEmpty()) {
+                    binding.ivEmptyPlaceImage.setImageResource(DailyActivityAdapter.categoryThumbRes(place.category.name))
+                }
                 imageAdapter.submitList(place.imageUrls) { if (_binding != null) updateImageCounter() }
             }
             state is UiState.Error -> {
-                binding.tvPlaceEmptyTitle.text = "Không thể tải địa điểm"
+                binding.tvPlaceEmptyTitle.text = getString(R.string.place_error_title)
                 binding.tvPlaceEmptySubtitle.text = state.message
                 imageAdapter.submitList(emptyList())
             }
             state is UiState.Empty -> {
-                binding.tvPlaceEmptyTitle.text = "Không tìm thấy địa điểm"
-                binding.tvPlaceEmptySubtitle.text = "Địa điểm có thể đã bị gỡ khỏi danh sách"
+                binding.tvPlaceEmptyTitle.text = getString(R.string.place_not_found_title)
+                binding.tvPlaceEmptySubtitle.text = getString(R.string.place_not_found_subtitle)
                 imageAdapter.submitList(emptyList())
             }
         }
@@ -146,20 +169,23 @@ class PlaceDetailFragment : Fragment() {
         binding.tvRatingScore.text = String.format(Locale.US, "%.1f/5", rating.average)
         binding.tvRatingLabel.text = ratingAdjective(rating.count, rating.average)
         val count = NumberFormat.getNumberInstance(VN_LOCALE).format(rating.count)
-        binding.tvReviewCount.text = when {
-            rating.count <= 0 -> "Hãy là người đầu tiên đánh giá"
-            rating.isPartial -> "Tính từ $count đánh giá gần nhất"
-            else -> "Từ $count đánh giá"
-        }
+        binding.tvReviewCount.text =
+            when {
+                rating.count <= 0 -> getString(R.string.rating_first)
+                rating.isPartial -> getString(R.string.rating_recent_count, count)
+                else -> getString(R.string.rating_total_count, count)
+            }
     }
 
     private fun renderFavoriteButton(isFavorite: Boolean) {
         val context = context ?: return
         binding.btnFavorite.text = if (isFavorite) "♥" else "♡"
-        binding.btnFavorite.backgroundTintList = ColorStateList.valueOf(
-            if (isFavorite) ContextCompat.getColor(context, R.color.color_primary) else COLOR_OVERLAY_DARK
-        )
-        binding.btnFavorite.contentDescription = if (isFavorite) "Bỏ yêu thích" else "Lưu yêu thích"
+        binding.btnFavorite.backgroundTintList =
+            ColorStateList.valueOf(
+                if (isFavorite) ContextCompat.getColor(context, R.color.color_primary) else COLOR_OVERLAY_DARK,
+            )
+        binding.btnFavorite.contentDescription =
+            if (isFavorite) getString(R.string.favorite_remove_desc) else getString(R.string.favorite_add_desc)
     }
 
     private fun renderHighlights(highlightsNote: String) {
@@ -174,23 +200,28 @@ class PlaceDetailFragment : Fragment() {
         val body = ContextCompat.getColor(context, R.color.color_text_body)
         items.forEachIndexed { index, note ->
             val isAdvice = note.startsWith("Lưu ý", ignoreCase = true) || note.startsWith("Nên", ignoreCase = true)
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { if (index > 0) topMargin = (8 * density).toInt() }
-            }
+            val row =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams =
+                        LinearLayout
+                            .LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                            ).apply { if (index > 0) topMargin = (8 * density).toInt() }
+                }
             row.addView(
                 TextView(context).apply {
                     text = if (isAdvice) "ⓘ" else "✓"
                     textSize = 14f
                     setTextColor(if (isAdvice) secondary else primary)
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginEnd = (8 * density).toInt() }
-                }
+                    layoutParams =
+                        LinearLayout
+                            .LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                            ).apply { marginEnd = (8 * density).toInt() }
+                },
             )
             row.addView(
                 TextView(context).apply {
@@ -199,7 +230,7 @@ class PlaceDetailFragment : Fragment() {
                     setTextColor(body)
                     setLineSpacing(3 * density, 1f)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                }
+                },
             )
             binding.layoutHighlightsList.addView(row)
         }
@@ -208,53 +239,45 @@ class PlaceDetailFragment : Fragment() {
     private fun updateImageCounter() {
         val total = binding.rvPlaceImages.adapter?.itemCount ?: 0
         if (total <= 0) {
-            binding.tvImageCounter.text = "0 / 0 ảnh"
+            binding.tvImageCounter.text = getString(R.string.place_image_counter, 0, 0)
             return
         }
         val layoutManager = binding.rvPlaceImages.layoutManager as? LinearLayoutManager
         val snapped = layoutManager?.let { lm -> snapHelper?.findSnapView(lm)?.let(lm::getPosition) }
         val position = (snapped ?: layoutManager?.findFirstVisibleItemPosition() ?: 0).coerceIn(0, total - 1)
-        binding.tvImageCounter.text = "${position + 1} / $total ảnh"
+        binding.tvImageCounter.text = getString(R.string.place_image_counter, position + 1, total)
     }
 
+    /** Dẫn đường: google.navigation trong app Google Maps, không có app thì mở Maps URLs trên trình duyệt. */
     private fun openNavigation(place: Place) {
         if (!hasValidCoordinates(place)) {
-            Toast.makeText(requireContext(), "Địa điểm chưa có tọa độ bản đồ", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), getString(R.string.place_no_coordinates), Toast.LENGTH_SHORT).show()
             return
         }
-        val navigation = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${place.latitude},${place.longitude}"))
-            .setPackage(GOOGLE_MAPS_PACKAGE)
-        val geo = Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse("geo:${place.latitude},${place.longitude}?q=${place.latitude},${place.longitude}(${Uri.encode(place.name)})")
-        )
-        try {
-            startActivity(navigation)
-        } catch (_: ActivityNotFoundException) {
-            try {
-                startActivity(geo)
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(requireContext(), "Không tìm thấy ứng dụng bản đồ để chỉ đường", Toast.LENGTH_SHORT).show()
-            }
+        val target = vn.udn.ute.tripmate.utils.MapsDirections.Point(place.latitude, place.longitude)
+        if (!vn.udn.ute.tripmate.utils.MapsDirections.navigateTo(requireContext(), target)) {
+            Toast.makeText(requireContext(), getString(R.string.place_no_maps_app), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun sharePlace(place: Place) {
-        val text = buildString {
-            append(place.name)
-            if (place.address.isNotBlank()) append("\nĐịa chỉ: ").append(place.address)
-            if (place.openHours.isNotBlank()) append("\nGiờ mở cửa: ").append(place.openHours)
-            append("\nVé tham quan: ").append(DailyActivityAdapter.formatCost(place.ticketPrice))
-        }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, place.name)
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
+        val text =
+            buildString {
+                append(place.name)
+                if (place.address.isNotBlank()) append(getString(R.string.share_label_address)).append(place.address)
+                if (place.openHours.isNotBlank()) append(getString(R.string.share_label_hours)).append(place.openHours)
+                append(getString(R.string.share_label_ticket)).append(DailyActivityAdapter.formatCost(place.ticketPrice))
+            }
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, place.name)
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
         try {
-            startActivity(Intent.createChooser(intent, "Chia sẻ địa điểm"))
+            startActivity(Intent.createChooser(intent, getString(R.string.share_chooser_title)))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(requireContext(), "Không có ứng dụng hỗ trợ chia sẻ", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), getString(R.string.share_no_app), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -263,31 +286,38 @@ class PlaceDetailFragment : Fragment() {
     }
 
     private fun showEvent(event: UiEvent) {
-        val text = when (event) {
-            is UiEvent.Message -> event.text
-            is UiEvent.WriteFailed -> event.text
-        }
+        val text =
+            when (event) {
+                is UiEvent.Message -> event.text
+                is UiEvent.WriteFailed -> event.text
+            }
         binding.root.showSnackbar(text)
     }
 
     private fun hasValidCoordinates(place: Place): Boolean =
-        place.latitude in -90.0..90.0 && place.longitude in -180.0..180.0 &&
+        place.latitude in -90.0..90.0 &&
+            place.longitude in -180.0..180.0 &&
             (place.latitude != 0.0 || place.longitude != 0.0)
 
-    private fun ratingAdjective(count: Long, average: Double): String = when {
-        count <= 0 || average <= 0.0 -> "Chưa có đánh giá"
-        average >= 4.5 -> "Tuyệt vời"
-        average >= 4.0 -> "Rất tốt"
-        average >= 3.0 -> "Khá tốt"
-        else -> "Bình thường"
-    }
+    private fun ratingAdjective(
+        count: Long,
+        average: Double,
+    ): String =
+        when {
+            count <= 0 || average <= 0.0 -> getString(R.string.rating_label_none)
+            average >= 4.5 -> getString(R.string.rating_label_excellent)
+            average >= 4.0 -> getString(R.string.rating_label_very_good)
+            average >= 3.0 -> getString(R.string.rating_label_good)
+            else -> getString(R.string.rating_label_normal)
+        }
 
-    private fun formatSuggestedDuration(durationMin: Int): String = when {
-        durationMin <= 0 -> "Linh hoạt"
-        durationMin < 60 -> "Khoảng $durationMin phút"
-        durationMin % 60 == 0 -> "Khoảng ${durationMin / 60} giờ"
-        else -> "Khoảng ${durationMin / 60}g ${durationMin % 60}p"
-    }
+    private fun formatSuggestedDuration(durationMin: Int): String =
+        when {
+            durationMin <= 0 -> getString(R.string.duration_flexible)
+            durationMin < 60 -> getString(R.string.duration_minutes, durationMin)
+            durationMin % 60 == 0 -> getString(R.string.duration_hours, durationMin / 60)
+            else -> getString(R.string.duration_hours_minutes, durationMin / 60, durationMin % 60)
+        }
 
     companion object {
         private const val ARG_PLACE_ID = "arg_place_id"
@@ -295,8 +325,9 @@ class PlaceDetailFragment : Fragment() {
         private const val COLOR_OVERLAY_DARK = 0x73000000
         private val VN_LOCALE: Locale = Locale.forLanguageTag("vi-VN")
 
-        fun newInstance(placeId: String): PlaceDetailFragment = PlaceDetailFragment().apply {
-            arguments = Bundle().apply { putString(ARG_PLACE_ID, placeId) }
-        }
+        fun newInstance(placeId: String): PlaceDetailFragment =
+            PlaceDetailFragment().apply {
+                arguments = Bundle().apply { putString(ARG_PLACE_ID, placeId) }
+            }
     }
 }
