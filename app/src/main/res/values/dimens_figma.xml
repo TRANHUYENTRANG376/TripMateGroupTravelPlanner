@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kích thước đo từ khung video Figma (khung 375dp; màn trong ảnh rộng 331px nên dp = px * 375 / 331). -->
+<resources>
+    <dimen name="export_card_stroke">1.5dp</dimen>
+    <dimen name="figma_screen_padding">20dp</dimen>
+    <dimen name="figma_button_height">52dp</dimen>
+    <dimen name="figma_button_compact_height">44dp</dimen>
+    <dimen name="figma_button_small_height">32dp</dimen>
+    <dimen name="figma_card_radius">20dp</dimen>
+    <dimen name="figma_card_radius_lg">24dp</dimen>
+    <dimen name="figma_chip_radius">18dp</dimen>
+    <dimen name="chip_row_gap">8dp</dimen>
+    <dimen name="figma_header_height">64dp</dimen>
+    <dimen name="figma_nav_btn_size">48dp</dimen>
+</resources>
