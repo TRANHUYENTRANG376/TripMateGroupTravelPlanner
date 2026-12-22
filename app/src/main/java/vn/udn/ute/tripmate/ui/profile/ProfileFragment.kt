@@ -15,6 +15,7 @@ import coil.load
 import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.MainActivity
 import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.ui.TopLevelDestination
 import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.data.remote.firestore.UiEvent
 import vn.udn.ute.tripmate.data.remote.sql.SqlStats
@@ -36,7 +37,11 @@ import vn.udn.ute.tripmate.viewmodel.SqlStatsViewModel
  * Hồ sơ cá nhân (K-06, frame 33, Tab 5). Đọc users/{uid}; số địa điểm đã lưu đếm bằng count() trên
  * users/{uid}/favorites. Ảnh đại diện nạp bằng Coil. Màu lấy từ tài nguyên nên tự đổi theo Light/Dark.
  */
-class ProfileFragment : Fragment() {
+class ProfileFragment :
+    Fragment(),
+    TopLevelDestination {
+    override val navId: Int = R.id.nav_profile
+
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
 
@@ -191,7 +196,8 @@ class ProfileFragment : Fragment() {
                     _binding?.ivProfileAvatar?.isVisible = true
                     _binding?.tvProfileInitials?.isVisible = false
                 },
-                onError = { _, _ ->
+                onError = { _, result ->
+                    android.util.Log.w("TripMateAvatar", "Không tải được ảnh đại diện", result.throwable)
                     _binding?.ivProfileAvatar?.isVisible = false
                     _binding?.tvProfileInitials?.isVisible = true
                 },
