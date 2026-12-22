@@ -294,6 +294,27 @@ class ScheduleViewModel(
         runSafely { placeRepository.setFavorite(placeId, !isFavorite) }
     }
 
+    fun reportReview(
+        placeId: String,
+        reviewUid: String,
+        reason: String,
+    ) {
+        runSafely {
+            placeRepository.reportReview(placeId, reviewUid, reason)
+            _messages.tryEmit(UiEvent.Message("Đã gửi báo cáo. Cảm ơn bạn"))
+        }
+    }
+
+    fun appealReview(
+        placeId: String,
+        text: String,
+    ) {
+        runSafely {
+            placeRepository.appealReview(placeId, text)
+            _messages.tryEmit(UiEvent.Message("Đã gửi khiếu nại"))
+        }
+    }
+
     /** Chỉ ghi reviews/{uid}; không ghi ratingAvg/reviewCount (điểm hiển thị tính bằng placeRating). */
     fun submitReview(
         placeId: String,
