@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -16,6 +17,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.TripMateApplication
@@ -63,7 +65,7 @@ class PlaceReviewFragment : Fragment() {
         prefilledFromMyReview = savedInstanceState != null
         if (placeId.isNotEmpty()) viewModel.openPlace(placeId)
 
-        val adapter = PlaceReviewAdapter()
+        val adapter = PlaceReviewAdapter(::onReviewLongClick)
         binding.rvReviews.layoutManager = LinearLayoutManager(requireContext())
         binding.rvReviews.adapter = adapter
 
@@ -88,7 +90,7 @@ class PlaceReviewFragment : Fragment() {
                     }
                 }
                 launch { viewModel.reviews.collect { renderReviews(it, adapter) } }
-                launch { viewModel.myReview.collect(::prefillMyReview) }
+                launch { viewModel.myReview.collect { prefillMyReview(it); notifyIfHidden(it) } }
                 launch { viewModel.events.collect(::showEvent) }
             }
         }
@@ -116,6 +118,40 @@ class PlaceReviewFragment : Fragment() {
         binding.tvEmptyReviews.text =
             if (state is UiState.Error) state.message else getString(R.string.review_empty)
         adapter.submitList(list)
+    }
+
+    /** Nhấn giữ một đánh giá của người khác để báo cáo vi phạm. */
+    private fun onReviewLongClick(review: PlaceReview) {
+        if (review.uid == session.uid) return
+        val reasons = resources.getStringArray(R.array.report_reasons)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.report_title)
+            .setItems(reasons) { _, which -> viewModel.reportReview(review.placeId, review.uid, reasons[which]) }
+            .setNegativeButton(R.string.report_cancel, null)
+            .show()
+    }
+
+    private var hiddenNoticeShown = false
+
+    /** Đánh giá của mình bị web admin ẩn: báo lý do và cho phép khiếu nại một lần mỗi lần mở màn hình. */
+    private fun notifyIfHidden(review: PlaceReview?) {
+        if (review == null || !review.hidden || hiddenNoticeShown) return
+        hiddenNoticeShown = true
+        val reason = review.hiddenReason.orEmpty().ifBlank { getString(R.string.review_hidden_no_reason) }
+        val builder =
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.review_hidden_title)
+                .setNegativeButton(R.string.report_cancel, null)
+        if (review.appeal.isNullOrBlank()) {
+            val input = EditText(requireContext()).apply { hint = getString(R.string.review_appeal_hint) }
+            builder
+                .setMessage(getString(R.string.review_hidden_message, reason))
+                .setView(input)
+                .setPositiveButton(R.string.review_appeal_send) { _, _ -> viewModel.appealReview(review.placeId, input.text.toString()) }
+        } else {
+            builder.setMessage(getString(R.string.review_hidden_appealed, reason))
+        }
+        builder.show()
     }
 
     /** Đã có đánh giá của mình thì điền sẵn một lần để sửa (ID = uid nên gửi lại là ghi đè). */
