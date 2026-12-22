@@ -18,7 +18,7 @@ data class PlaceDto(
     val highlightsNote: String = "",
     val imageUrls: List<String> = emptyList(),
     val destination: String = "",
-    val createdAt: Timestamp = Timestamp(0, 0)
+    val createdAt: Timestamp = Timestamp(0, 0),
 )
 
 /** places/{pid}/reviews/{uid}: ID = uid; rating 1..5 (Rules kiểm tra). */
@@ -28,5 +28,8 @@ data class ReviewDto(
     val comment: String = "",
     val authorName: String = "",
     val authorAvatarUrl: String? = null,
-    val createdAt: Timestamp = Timestamp(0, 0)
+    val createdAt: Timestamp = Timestamp(0, 0),
+    val hidden: Boolean = false,
+    val hiddenReason: String? = null,
+    val appeal: String? = null,
 )
