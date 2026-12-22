@@ -18,13 +18,15 @@ import java.util.Date
 import java.util.Locale
 
 /** Đánh giá gần đây của một địa điểm (K-02, frame 18). Mỗi người một đánh giá nên khóa so sánh là uid. */
-class PlaceReviewAdapter : ListAdapter<PlaceReview, PlaceReviewAdapter.ReviewViewHolder>(DiffCallback) {
+class PlaceReviewAdapter(
+    private val onLongClick: (PlaceReview) -> Unit = {},
+) : ListAdapter<PlaceReview, PlaceReviewAdapter.ReviewViewHolder>(DiffCallback) {
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int,
     ): ReviewViewHolder {
         val binding = ItemPlaceReviewBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ReviewViewHolder(binding)
+        return ReviewViewHolder(binding, onLongClick)
     }
 
     override fun onBindViewHolder(
@@ -36,6 +38,7 @@ class PlaceReviewAdapter : ListAdapter<PlaceReview, PlaceReviewAdapter.ReviewVie
 
     class ReviewViewHolder(
         private val binding: ItemPlaceReviewBinding,
+        private val onLongClick: (PlaceReview) -> Unit,
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(review: PlaceReview) {
             val name = review.authorName.ifBlank { "Thành viên TripMate" }
@@ -58,6 +61,10 @@ class PlaceReviewAdapter : ListAdapter<PlaceReview, PlaceReviewAdapter.ReviewVie
             binding.tvReviewComment.text = review.comment
             binding.tvReviewComment.isVisible = review.comment.isNotBlank()
             bindTags(review.highlightTags)
+            binding.root.setOnLongClickListener {
+                onLongClick(review)
+                true
+            }
         }
 
         private fun bindTags(tags: List<String>) {
