@@ -39,6 +39,7 @@ import com.google.android.material.chip.Chip
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import vn.udn.ute.tripmate.R
+import vn.udn.ute.tripmate.ui.TopLevelDestination
 import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.databinding.FragmentMapRouteBinding
 import vn.udn.ute.tripmate.model.Activity
@@ -58,7 +59,11 @@ import java.util.Locale
  * (đường thẳng nét đứt khi dự phòng), tự zoom vừa lộ trình. Chỉ xóa và vẽ lại khi danh sách điểm thật sự đổi.
  * Vị trí hiện tại chỉ bật khi được cấp ACCESS_FINE_LOCATION; từ chối vẫn dùng bình thường.
  */
-class MapRouteFragment : Fragment() {
+class MapRouteFragment :
+    Fragment(),
+    TopLevelDestination {
+    override val navId: Int = R.id.nav_map
+
     private var _binding: FragmentMapRouteBinding? = null
     private val binding get() = _binding!!
 
