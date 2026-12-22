@@ -71,6 +71,12 @@ class PlaceRepository(
         val primary = fetch(byPrefix(filtered(variants, category), key).limit(Constants.PLACE_SEARCH_LIMIT))
         if (primary.isNotEmpty() || variants == null) return primary
 
+        // Gõ đúng tên điểm đến của chuyến ("Hà nội" khi chuyến đi Hà Nội) thì liệt kê địa điểm của điểm đó.
+        if (key.isNotEmpty() && PlaceSearchMatch.destinationMatches(destination.orEmpty(), query)) {
+            val all = fetch(byPrefix(filtered(variants, category), "").limit(Constants.PLACE_SEARCH_LIMIT))
+            if (all.isNotEmpty()) return all
+        }
+
         if (key.isNotEmpty()) {
             val inName =
                 fetch(filtered(variants, category).limit(SEARCH_SCAN_LIMIT))
@@ -80,18 +86,19 @@ class PlaceRepository(
         }
 
         val wanted = destination.orEmpty()
-        val loose =
+        val anywhere =
             fetch(byPrefix(filtered(null, null), key).limit(SEARCH_SCAN_LIMIT))
                 .filter { category == null || it.category == category }
-                .filter { PlaceSearchMatch.destinationMatches(it.destination, wanted) }
-        if (loose.isNotEmpty() || key.isEmpty()) return loose.take(Constants.PLACE_SEARCH_LIMIT.toInt())
+        val loose = anywhere.filter { PlaceSearchMatch.destinationMatches(it.destination, wanted) }
+        if (loose.isNotEmpty()) return loose.take(Constants.PLACE_SEARCH_LIMIT.toInt())
+        // Điểm đến của chuyến không có kết quả: tìm trên mọi địa điểm để ô tìm kiếm luôn tìm được.
+        if (anywhere.isNotEmpty() || key.isEmpty()) return anywhere.take(Constants.PLACE_SEARCH_LIMIT.toInt())
 
         // 3. Cả điểm đến lẫn từ khóa đều gõ khác dạng ("xuan huong" trong chuyến "Đà lạt"): đọc tối đa
         //    SEARCH_WIDE_LIMIT địa điểm rồi lọc cả hai ở máy. Chỉ chạy khi mọi bước trước đều rỗng.
         return fetch(filtered(null, null).limit(SEARCH_WIDE_LIMIT))
             .asSequence()
             .filter { category == null || it.category == category }
-            .filter { PlaceSearchMatch.destinationMatches(it.destination, wanted) }
             .filter { PlaceSearchMatch.nameMatches(it.name, it.searchKey, key) }
             .sortedBy { it.searchKey }
             .take(Constants.PLACE_SEARCH_LIMIT.toInt())
@@ -140,7 +147,7 @@ class PlaceRepository(
             .orderBy(FIELD_CREATED_AT, Query.Direction.DESCENDING)
             .limit(limit)
             .snapshotFlow()
-            .map { snap -> snap.documents.mapNotNull { it.toPlaceReview(placeId) } }
+            .map { snap -> snap.documents.mapNotNull { it.toPlaceReview(placeId) }.filterNot { it.hidden } }
 
     fun observeMyReview(placeId: String): Flow<PlaceReview?> {
         val u = uid ?: return emptyFlow()
@@ -184,6 +191,36 @@ class PlaceRepository(
         } else {
             ref.set(data).reportFailure("Đánh giá")
         }
+    }
+
+    /** Chủ đánh giá bị ẩn gửi khiếu nại; Rules chỉ cho đổi đúng trường appeal. */
+    fun appealReview(
+        placeId: String,
+        text: String,
+    ) {
+        val u = uid ?: return
+        val reason = text.trim().take(MAX_APPEAL_LENGTH)
+        if (reason.isEmpty()) return
+        FirestorePaths.review(db(), placeId, u).update("appeal", reason).reportFailure("Gửi khiếu nại")
+    }
+
+    /** Báo cáo vi phạm một đánh giá; web admin xử lý trong mục Báo cáo. */
+    fun reportReview(
+        placeId: String,
+        reviewUid: String,
+        reason: String,
+    ) {
+        val u = uid ?: return
+        val data =
+            mapOf(
+                "reporterUid" to u,
+                "targetType" to "REVIEW",
+                "targetId" to "$placeId/$reviewUid",
+                "reason" to reason.trim().take(MAX_APPEAL_LENGTH),
+                "status" to "OPEN",
+                FIELD_CREATED_AT to FieldValue.serverTimestamp(),
+            )
+        db().collection("reports").add(data).reportFailure("Gửi báo cáo")
     }
 
     fun observeFavoriteIds(): Flow<Set<String>> {
@@ -279,6 +316,7 @@ class PlaceRepository(
     companion object {
         /** Số đánh giá mới nhất được đọc để hiển thị và tính điểm (gói Spark, không có Cloud Function). */
         const val REVIEW_DISPLAY_LIMIT = 50L
+        const val MAX_APPEAL_LENGTH = 500
 
         /** Ký tự cuối của truy vấn tiền tố (Mục 5.1). */
         private val WHITESPACE = Regex("\\s+")
