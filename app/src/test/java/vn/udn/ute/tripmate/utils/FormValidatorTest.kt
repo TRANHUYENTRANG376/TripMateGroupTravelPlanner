@@ -7,7 +7,6 @@ import org.junit.Test
 
 /** TC-10, TC-11, TC-13 (DAC_TA_V7 Mục 7): FormValidator thuần Kotlin, không ném lỗi. */
 class FormValidatorTest {
-
     @Test
     fun tc10_validateEmail() {
         assertTrue(FormValidator.validateEmail("huyentrang123@gmail.com"))
@@ -28,5 +27,13 @@ class FormValidatorTest {
         assertFalse(FormValidator.validateTripCode("TRIP-12"))
         assertFalse(FormValidator.validatePassword("12345"))
         assertTrue(FormValidator.validatePassword("123456"))
+    }
+
+    @Test
+    fun parseAmount_acceptsThousandSeparators() {
+        assertEquals(5_000_000L, FormValidator.parseAmount("5.000.000"))
+        assertEquals(5_000_000L, FormValidator.parseAmount(" 5000000 "))
+        assertEquals(0L, FormValidator.parseAmount(""))
+        assertEquals(0L, FormValidator.parseAmount("abc"))
     }
 }
