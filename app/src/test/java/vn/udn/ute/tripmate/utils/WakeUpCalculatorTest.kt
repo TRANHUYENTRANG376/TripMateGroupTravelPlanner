@@ -10,17 +10,17 @@ class WakeUpCalculatorTest {
 
     private fun hm(
         hour: Int,
-        minute: Int
+        minute: Int,
     ): Int = hour * 60 + minute
 
     private fun normal(
         firstActivityMin: Int,
-        travelMin: Int
+        travelMin: Int,
     ) = WakeUpCalculator.calculate(
         firstActivityMin = firstActivityMin,
         travelFromLodgingMin = travelMin,
         preset = WakeUpCalculator.PRESET_NORMAL,
-        bufferMin = bufferMin
+        bufferMin = bufferMin,
     )
 
     @Test
@@ -58,14 +58,14 @@ class WakeUpCalculatorTest {
                 firstActivityMin = hm(7, 30),
                 travelFromLodgingMin = 12,
                 preset = WakeUpCalculator.PRESET_FAST,
-                bufferMin = bufferMin
+                bufferMin = bufferMin,
             )
         val slow =
             WakeUpCalculator.calculate(
                 firstActivityMin = hm(7, 30),
                 travelFromLodgingMin = 12,
                 preset = WakeUpCalculator.PRESET_SLOW,
-                bufferMin = bufferMin
+                bufferMin = bufferMin,
             )
 
         assertEquals(40, fast.prepMin)
