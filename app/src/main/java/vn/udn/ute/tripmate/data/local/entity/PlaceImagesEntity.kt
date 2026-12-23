@@ -13,25 +13,21 @@ import androidx.room.PrimaryKey
             entity = PlacesEntity::class,
             parentColumns = ["place_id"],
             childColumns = ["place_id"],
-            onDelete = ForeignKey.CASCADE
-        )
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
     indices = [
-        Index(value = ["place_id"])
-    ]
+        Index(value = ["place_id"]),
+    ],
 )
 data class PlaceImagesEntity(
-
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "image_id")
     val imageId: Long = 0,
-
     @ColumnInfo(name = "place_id")
     val placeId: Long,
-
     @ColumnInfo(name = "image_res_or_path")
     val imageResOrPath: String,
-
     @ColumnInfo(name = "sort_order")
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
 )
