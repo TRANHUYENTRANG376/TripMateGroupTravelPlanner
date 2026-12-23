@@ -225,7 +225,7 @@ fun DocumentSnapshot.toTripMember(): TripMember? {
 }
 
 // ---------------------------------------------------------------------------
-// Khuyên và Hiền (chỉ đọc): places, reviews, favorites, expenses, settlements, polls, votes
+// Chỉ đọc: places, reviews, favorites, expenses, settlements, polls, votes
 // ---------------------------------------------------------------------------
 
 fun DocumentSnapshot.toPlace(): Place? {
@@ -288,7 +288,7 @@ fun DocumentSnapshot.toExpense(tripId: String): Expense? {
     )
 }
 
-/** Chiều ghi của khoản chi (Hiền, H1). createdAt/updatedAt do Repository truyền vào. */
+/** Chiều ghi của khoản chi. createdAt/updatedAt do Repository truyền vào. */
 fun Expense.toDto(
     createdAt: Timestamp,
     updatedAt: Timestamp,
