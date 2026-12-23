@@ -1,7 +1,7 @@
 package vn.udn.ute.tripmate.model
 
-import java.time.LocalDate
 import vn.udn.ute.tripmate.utils.TripStatus
+import java.time.LocalDate
 
 /**
  * Model miền của Core (DAC_TA_V7 Mục 5.3): không chứa kiểu Firebase; ViewModel chỉ nhận các lớp này.
@@ -24,7 +24,11 @@ data class UserProfile(
     val avatarUrl: String?,
     val bankCode: String?,
     val bankAccountNo: String?,
-    val bankAccountName: String?
+    val bankAccountName: String?,
+    /** Web admin khóa tài khoản (users/{uid}.disabled, chỉ Admin SDK ghi được). */
+    val isDisabled: Boolean = false,
+    /** Web admin xóa mềm tài khoản (users/{uid}.deletedAt). */
+    val isDeleted: Boolean = false,
 )
 
 data class Trip(
@@ -46,7 +50,7 @@ data class Trip(
     /** Trạng thái đã lưu (PLANNING hoặc CANCELLED); hiển thị dùng effectiveStatus. */
     val storedStatus: TripStatus,
     val createdBy: String,
-    val memberIds: List<String>
+    val memberIds: List<String>,
 )
 
 data class TripMember(
@@ -61,5 +65,5 @@ data class TripMember(
     val bankCode: String?,
     val bankAccountNo: String?,
     val bankAccountName: String?,
-    val avatarUrl: String?
+    val avatarUrl: String?,
 )
