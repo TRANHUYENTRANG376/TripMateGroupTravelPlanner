@@ -36,7 +36,7 @@ class MemberActionException(
 ) : Exception(message)
 
 /**
- * Thao tác thành viên chuyến đi (Hiền, H-05; DAC_TA_V7 Mục 4, 5.6).
+ * Thao tác thành viên chuyến đi (H-05; DAC_TA_V7 Mục 4, 5.6).
  *
  * CHẾ ĐỘ SPARK (S1, lệch đặc tả V7 Mục 5.6): tham gia, duyệt, từ chối, rời nhóm ghi thẳng Firestore thay cho
  * Cloud Functions joinTripByCode / reviewJoinRequest / leaveTrip (mã Functions vẫn giữ, chưa triển khai).
