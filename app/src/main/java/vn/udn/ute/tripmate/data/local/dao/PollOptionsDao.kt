@@ -10,7 +10,6 @@ import vn.udn.ute.tripmate.data.local.entity.PollOptionsEntity
 
 @Dao
 interface PollOptionsDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertOption(option: PollOptionsEntity): Long
 
@@ -20,18 +19,22 @@ interface PollOptionsDao {
     @Update
     suspend fun updateOption(option: PollOptionsEntity)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM poll_options
         WHERE poll_id = :pollId
         ORDER BY option_id ASC
-    """)
+    """,
+    )
     fun getOptionsByPoll(pollId: Long): Flow<List<PollOptionsEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM poll_options
         WHERE option_id = :optionId
         LIMIT 1
-    """)
+    """,
+    )
     suspend fun getOptionById(optionId: Long): PollOptionsEntity?
 
     @Query("DELETE FROM poll_options WHERE option_id = :optionId")

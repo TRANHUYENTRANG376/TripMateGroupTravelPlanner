@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nền ảnh bìa khi chuyến chưa có coverImageUrl. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:startColor="@color/color_cover_trip_start"
+        android:endColor="@color/color_cover_trip_end" />
+</shape>

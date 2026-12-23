@@ -14,28 +14,35 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * (MainActivity thu thập trong repeatOnLifecycle(STARTED)) và gỡ ở awaitClose.
  * Chỉ coi là có mạng khi mạng mặc định có INTERNET và đã được hệ thống xác minh (VALIDATED).
  */
-fun Context.networkOnlineFlow(): Flow<Boolean> = callbackFlow {
-    val manager = applicationContext.getSystemService(ConnectivityManager::class.java)
-    if (manager == null) {
-        trySend(true)
-        awaitClose { }
-        return@callbackFlow
-    }
-    fun NetworkCapabilities?.isOnline() = this != null &&
-        hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-        hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-
-    val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-            trySend(capabilities.isOnline())
+fun Context.networkOnlineFlow(): Flow<Boolean> =
+    callbackFlow {
+        val manager = applicationContext.getSystemService(ConnectivityManager::class.java)
+        if (manager == null) {
+            trySend(true)
+            awaitClose { }
+            return@callbackFlow
         }
 
-        override fun onLost(network: Network) {
-            trySend(false)
-        }
-    }
-    // Giá trị ban đầu: registerDefaultNetworkCallback không gọi lại khi đang không có mạng nào.
-    trySend(manager.getNetworkCapabilities(manager.activeNetwork).isOnline())
-    manager.registerDefaultNetworkCallback(callback)
-    awaitClose { manager.unregisterNetworkCallback(callback) }
-}.distinctUntilChanged()
+        fun NetworkCapabilities?.isOnline() =
+            this != null &&
+                hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    capabilities: NetworkCapabilities,
+                ) {
+                    trySend(capabilities.isOnline())
+                }
+
+                override fun onLost(network: Network) {
+                    trySend(false)
+                }
+            }
+        // Giá trị ban đầu: registerDefaultNetworkCallback không gọi lại khi đang không có mạng nào.
+        trySend(manager.getNetworkCapabilities(manager.activeNetwork).isOnline())
+        manager.registerDefaultNetworkCallback(callback)
+        awaitClose { manager.unregisterNetworkCallback(callback) }
+    }.distinctUntilChanged()

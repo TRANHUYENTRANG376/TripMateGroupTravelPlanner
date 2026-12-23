@@ -37,7 +37,7 @@ internal fun Fragment.onSignedIn() {
 internal fun Fragment.collectAuth(
     viewModel: AuthViewModel,
     render: (AuthFormState) -> Unit,
-    onEvent: (AuthEvent) -> Unit
+    onEvent: (AuthEvent) -> Unit,
 ) {
     viewLifecycleOwner.lifecycleScope.launch {
         viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -53,10 +53,16 @@ internal fun Fragment.showAuthFailure(event: AuthEvent.Failure) {
 }
 
 /** Nạp lỗi của một ô và xóa lỗi khi người dùng sửa (doAfterTextChanged, CLAUDE.md quy tắc 9). */
-internal fun TextInputLayout.bindFieldError(field: AuthField, state: AuthFormState) {
+internal fun TextInputLayout.bindFieldError(
+    field: AuthField,
+    state: AuthFormState,
+) {
     error = state.fieldErrors[field]?.let(context::getString)
 }
 
-internal fun TextInputLayout.clearErrorOnEdit(viewModel: AuthViewModel, field: AuthField) {
+internal fun TextInputLayout.clearErrorOnEdit(
+    viewModel: AuthViewModel,
+    field: AuthField,
+) {
     editText?.doAfterTextChanged { viewModel.clearFieldError(field) }
 }

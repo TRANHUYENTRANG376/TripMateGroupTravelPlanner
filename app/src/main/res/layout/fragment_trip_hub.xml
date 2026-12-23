@@ -6,38 +6,75 @@
     android:layout_height="match_parent"
     android:background="@color/color_bg_screen">
 
-    <LinearLayout
+    <!-- Header xanh theo Figma: Back tròn, tên chuyến + dòng phụ căn giữa, nút "+" trắng (thêm theo tab đang xem). -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layoutHubHeader"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@color/color_bg_surface"
-        android:orientation="vertical"
+        android:background="@color/color_primary"
+        android:minHeight="64dp"
         android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp"
+        android:paddingVertical="10dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <ImageButton
+            android:id="@+id/btnHubBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_header_round_button"
+            android:contentDescription="@string/cd_back"
+            android:src="@drawable/ic_chevron_left"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@color/color_text_on_primary" />
+
         <TextView
             android:id="@+id/tvTripTitle"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
             android:ellipsize="end"
+            android:gravity="center"
             android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceTitleLarge"
-            android:textColor="@color/color_text_primary" />
+            android:textColor="@color/color_text_on_primary"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toTopOf="@id/tvTripDestination"
+            app:layout_constraintEnd_toStartOf="@id/btnHubAdd"
+            app:layout_constraintStart_toEndOf="@id/btnHubBack"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="packed" />
 
         <TextView
             android:id="@+id/tvTripDestination"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
+            android:gravity="center"
             android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/color_text_secondary" />
-    </LinearLayout>
+            android:textColor="@color/color_header_text_90"
+            android:textSize="12sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="@id/tvTripTitle"
+            app:layout_constraintStart_toStartOf="@id/tvTripTitle"
+            app:layout_constraintTop_toBottomOf="@id/tvTripTitle" />
+
+        <ImageButton
+            android:id="@+id/btnHubAdd"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_white"
+            android:contentDescription="@string/hub_add"
+            android:src="@drawable/ic_add"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@color/color_primary" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayoutHub"
@@ -48,6 +85,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/layoutHubHeader"
         app:tabIndicatorColor="@color/color_primary"
+        app:tabIndicatorFullWidth="false"
+        app:tabIndicatorHeight="2dp"
+        app:tabTextAppearance="@style/TextAppearance.TripMate.HubTab"
         app:tabSelectedTextColor="@color/color_primary"
         app:tabTextColor="@color/color_text_secondary" />
 

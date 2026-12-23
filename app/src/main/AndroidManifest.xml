@@ -3,17 +3,22 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-
+    <!-- Banner "Đang ngoại tuyến" (NetworkCallback ở MainActivity, DAC_TA_V7 Mục 12.2) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.zing.zalo" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.instagram.android" />
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="application/pdf" />
@@ -25,6 +30,21 @@
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="image/png" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 
@@ -39,12 +59,17 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.TripMate">
 
+        <!-- K-10: cho Macrobenchmark đọc số đo của bản không debuggable. -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
 
+        <!-- Khóa Maps do Secrets Gradle Plugin thay từ local.properties lúc build -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 
-
+        <!-- FCM dạng notification khi app ở nền dùng kênh "group" (Mục 2.3 quy tắc 8) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="group" />
@@ -52,12 +77,25 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Liên kết mời trong mã QR: tripmate://join?code=TRIP-XXXX (mở màn Nhập mã, điền sẵn mã). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="join"
+                    android:scheme="tripmate" />
             </intent-filter>
 
         </activity>
@@ -87,7 +125,7 @@
             </intent-filter>
         </receiver>
 
-
+        <!-- FileProvider: lưu và chia sẻ ảnh hóa đơn -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

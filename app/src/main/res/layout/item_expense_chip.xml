@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip chọn danh mục / người chia tiền ở màn Thêm khoản chi (tạo bằng ViewBinding). -->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.TripMate.Chip.Choice"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content" />

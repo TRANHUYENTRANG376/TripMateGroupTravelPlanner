@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Chỉ bản debug: cho phép HTTP tới Firebase Emulator trên máy chủ (10.0.2.2), DAC_TA_V7 Mục 8.2 bước 8. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- Server SQL (sql-server/): adb reverse và Tailscale MagicDNS. Máy thật qua LAN thì thêm IP máy chủ ở đây. -->
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="true">ts.net</domain>
     </domain-config>
 </network-security-config>

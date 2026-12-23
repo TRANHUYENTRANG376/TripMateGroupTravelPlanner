@@ -1,161 +1,331 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Figma 406:6115: thanh đầu có nút quay lại, một thẻ gồm các dòng nhập, nút Lưu cố định đáy. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F6F8FC"
-    android:fillViewport="true">
+    android:background="@color/color_bg_screen"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Chỉnh sửa chuyến đi"
-            android:textColor="#172B4D"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Cập nhật thông tin cho kế hoạch của bạn"
-            android:textColor="#758195"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="Tên chuyến đi"
-            android:textColor="#344054"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/edtEditTripTitle"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
-            android:hint="Nhập tên chuyến đi"
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_back_button"
+            android:contentDescription="@string/cd_back"
             android:padding="12dp"
-            android:singleLine="true" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_chevron_left"
+            app:tint="@color/color_text_primary" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Điểm đến"
-            android:textColor="#344054"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/edtEditDestination"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
-            android:hint="Nhập điểm đến"
-            android:padding="12dp"
-            android:singleLine="true" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/trip_label_lodging"
-            android:textColor="#344054"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/edtEditLodgingName"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="@android:drawable/edit_text"
-            android:hint="@string/trip_hint_lodging"
-            android:importantForAutofill="no"
-            android:inputType="textCapWords"
-            android:padding="12dp"
-            android:singleLine="true" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Ngân sách dự kiến (VNĐ)"
-            android:textColor="#344054"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/edtEditBudget"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="#FFFFFF"
-            android:hint="Ví dụ: 3000000"
-            android:inputType="number"
-            android:padding="12dp" />
-
-        <!-- V7 frame 14: sửa ngày (endDate không nhỏ hơn startDate, Mục 5.3) -->
-        <Button
-            android:id="@+id/btnEditStartDate"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="16dp"
-            android:text="@string/trip_pick_start_date"
-            android:textAllCaps="false" />
-
-        <Button
-            android:id="@+id/btnEditEndDate"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:text="@string/trip_pick_end_date"
-            android:textAllCaps="false" />
-
-        <Button
-            android:id="@+id/btnUpdateTrip"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="28dp"
-            android:backgroundTint="#247A65"
-            android:text="Lưu thay đổi"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF" />
-
-        <!-- V7 frame 14: Soft Delete (status = CANCELLED) và Hard Delete (Cloud Function deleteTrip) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCancelTrip"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:minHeight="52dp"
-            android:text="@string/trip_action_cancel_trip" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDeleteTrip"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:minHeight="52dp"
-            android:text="@string/trip_action_delete_trip"
-            android:textColor="@color/color_error_danger" />
-
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/progressEditTrip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:indeterminate="true"
-            android:visibility="gone" />
+            android:layout_gravity="center"
+            android:text="@string/trip_edit_header"
+            android:textColor="@color/color_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </FrameLayout>
 
-    </LinearLayout>
-</ScrollView>
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+                app:cardBackgroundColor="@color/color_bg_surface"
+                app:cardCornerRadius="26dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/color_border_card"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Tên chuyến đi"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/edtEditTripTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@null"
+                            android:hint="Nhập tên chuyến đi"
+                            android:importantForAutofill="no"
+                            android:minHeight="48dp"
+                            android:singleLine="true"
+                            android:textColor="@color/color_text_primary"
+                            android:textColorHint="@color/color_text_hint"
+                            android:textSize="16sp"
+                            android:inputType="textCapSentences" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="16dp"
+                        android:background="@color/color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Điểm đến"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/edtEditDestination"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@null"
+                            android:hint="Nhập điểm đến"
+                            android:importantForAutofill="no"
+                            android:minHeight="48dp"
+                            android:singleLine="true"
+                            android:textColor="@color/color_text_primary"
+                            android:textColorHint="@color/color_text_hint"
+                            android:textSize="16sp"
+                            android:inputType="textCapWords" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="16dp"
+                        android:background="@color/color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/trip_label_lodging"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/edtEditLodgingName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@null"
+                            android:hint="@string/trip_hint_lodging"
+                            android:importantForAutofill="no"
+                            android:minHeight="48dp"
+                            android:singleLine="true"
+                            android:textColor="@color/color_text_primary"
+                            android:textColorHint="@color/color_text_hint"
+                            android:textSize="16sp"
+                            android:inputType="textCapWords" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="16dp"
+                        android:background="@color/color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/trip_label_start_date"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnEditStartDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:minHeight="48dp"
+                            android:text="@string/trip_pick_start_date"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="16sp" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="16dp"
+                        android:background="@color/color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/trip_label_end_date"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnEditEndDate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:minHeight="48dp"
+                            android:text="@string/trip_pick_end_date"
+                            android:textColor="@color/color_text_primary"
+                            android:textSize="16sp" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="16dp"
+                        android:background="@color/color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ngân sách dự kiến (VNĐ)"
+                            android:textColor="@color/color_text_secondary"
+                            android:textSize="12sp" />
+
+                        <EditText
+                            android:id="@+id/edtEditBudget"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@null"
+                            android:hint="Ví dụ: 3000000"
+                            android:importantForAutofill="no"
+                            android:minHeight="48dp"
+                            android:singleLine="true"
+                            android:textColor="@color/color_text_primary"
+                            android:textColorHint="@color/color_text_hint"
+                            android:textSize="16sp"
+                            android:inputType="number" />
+
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- V7 frame 14: Soft Delete (status = CANCELLED) và Hard Delete (Cloud Function deleteTrip).
+                 CHẾ ĐỘ SPARK (S2): không có Function deleteTrip nên ẩn "Xóa vĩnh viễn"; bỏ visibility khi lên Blaze. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancelTrip"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:minHeight="52dp"
+                android:text="@string/trip_action_cancel_trip" />
+
+            <!-- TODO(Blaze): ẩn vì xóa vĩnh viễn cần Cloud Function deleteTrip. Triển khai Function rồi bỏ visibility="gone". -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeleteTrip"
+                android:visibility="gone"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="52dp"
+                android:text="@string/trip_action_delete_trip"
+                android:textColor="@color/color_error_danger" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/progressEditTrip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:indeterminate="true"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/color_divider" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnUpdateTrip"
+        android:textColor="@color/button_primary_foreground"
+        style="@style/Widget.TripMate.Auth.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="16dp"
+        android:text="Lưu thay đổi" />
+</LinearLayout>

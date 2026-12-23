@@ -1,7 +1,10 @@
 package vn.udn.ute.tripmate.ui.expense
 
 object ExpenseAmountValidator {
-    data class ValidationResult(val isValid: Boolean, val amount: Long? = null)
+    data class ValidationResult(
+        val isValid: Boolean,
+        val amount: Long? = null,
+    )
 
     fun validateAmount(input: String): ValidationResult {
         val normalized = input.trim()

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Máy tính bảng (smallestWidth >= 600dp): danh sách địa điểm dạng lưới 2 cột. -->
+    <integer name="place_list_columns">2</integer>
+</resources>

@@ -1,8 +1,5 @@
 package vn.udn.ute.tripmate.data.remote.api
 
-import java.io.File
-import java.time.Clock
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -12,6 +9,9 @@ import retrofit2.Retrofit
 import retrofit2.http.GET
 import retrofit2.http.Query
 import vn.udn.ute.tripmate.utils.Constants
+import java.io.File
+import java.time.Clock
+import java.util.concurrent.ConcurrentHashMap
 
 /** Thời tiết hiện tại của điểm đến. weatherCode là mã WMO của Open-Meteo; UI tự đổi sang chữ. */
 data class WeatherNow(
@@ -19,7 +19,7 @@ data class WeatherNow(
     val weatherCode: Int,
     val fetchedAtMillis: Long,
     /** true khi mất mạng và đang hiện số liệu đệm (UI hiện kèm giờ cập nhật). */
-    val isStale: Boolean
+    val isStale: Boolean,
 )
 
 /** Open-Meteo forecast API (không cần khóa). Retrofit trả ResponseBody, tự đọc JSON bằng org.json. */
@@ -29,7 +29,7 @@ internal interface OpenMeteoService {
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
         @Query("current") current: String = "temperature_2m,weather_code",
-        @Query("timezone") timezone: String = Constants.TIME_ZONE_ID
+        @Query("timezone") timezone: String = Constants.TIME_ZONE_ID,
     ): ResponseBody
 }
 
@@ -41,38 +41,44 @@ internal interface OpenMeteoService {
 class WeatherApi internal constructor(
     private val service: OpenMeteoService,
     private val cacheDir: File,
-    private val clock: Clock
+    private val clock: Clock,
 ) {
-
     constructor(client: OkHttpClient, cacheDir: File, clock: Clock) : this(
-        Retrofit.Builder()
+        Retrofit
+            .Builder()
             .baseUrl(BASE_URL)
             .client(client)
             .build()
             .create(OpenMeteoService::class.java),
         File(cacheDir, CACHE_DIR_NAME),
-        clock
+        clock,
     )
 
     private val memory = ConcurrentHashMap<String, WeatherNow>()
 
-    suspend fun current(destinationKey: String, latitude: Double, longitude: Double): WeatherNow {
+    suspend fun current(
+        destinationKey: String,
+        latitude: Double,
+        longitude: Double,
+    ): WeatherNow {
         val key = destinationKey.ifBlank { "$latitude,$longitude" }
         val now = clock.millis()
         val cached = memory[key] ?: readDisk(key)?.also { memory[key] = it }
         if (cached != null && now - cached.fetchedAtMillis < CACHE_TTL_MS) return cached.copy(isStale = false)
 
         return try {
-            val json = withContext(Dispatchers.IO) {
-                service.forecast(latitude, longitude).use { JSONObject(it.string()) }
-            }
+            val json =
+                withContext(Dispatchers.IO) {
+                    service.forecast(latitude, longitude).use { JSONObject(it.string()) }
+                }
             val current = json.getJSONObject("current")
-            val fresh = WeatherNow(
-                temperatureC = current.getDouble("temperature_2m"),
-                weatherCode = current.getInt("weather_code"),
-                fetchedAtMillis = now,
-                isStale = false
-            )
+            val fresh =
+                WeatherNow(
+                    temperatureC = current.getDouble("temperature_2m"),
+                    weatherCode = current.getInt("weather_code"),
+                    fetchedAtMillis = now,
+                    isStale = false,
+                )
             memory[key] = fresh
             writeDisk(key, fresh)
             fresh
@@ -81,21 +87,28 @@ class WeatherApi internal constructor(
         }
     }
 
-    private suspend fun readDisk(key: String): WeatherNow? = withContext(Dispatchers.IO) {
-        runCatching {
-            val file = cacheFile(key)
-            if (!file.exists()) return@runCatching null
-            val o = JSONObject(file.readText())
-            WeatherNow(o.getDouble("t"), o.getInt("c"), o.getLong("at"), isStale = false)
-        }.getOrNull()
-    }
+    private suspend fun readDisk(key: String): WeatherNow? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = cacheFile(key)
+                if (!file.exists()) return@runCatching null
+                val o = JSONObject(file.readText())
+                WeatherNow(o.getDouble("t"), o.getInt("c"), o.getLong("at"), isStale = false)
+            }.getOrNull()
+        }
 
-    private suspend fun writeDisk(key: String, value: WeatherNow) = withContext(Dispatchers.IO) {
+    private suspend fun writeDisk(
+        key: String,
+        value: WeatherNow,
+    ) = withContext(Dispatchers.IO) {
         runCatching {
             cacheDir.mkdirs()
             cacheFile(key).writeText(
-                JSONObject().put("t", value.temperatureC).put("c", value.weatherCode)
-                    .put("at", value.fetchedAtMillis).toString()
+                JSONObject()
+                    .put("t", value.temperatureC)
+                    .put("c", value.weatherCode)
+                    .put("at", value.fetchedAtMillis)
+                    .toString(),
             )
         }
     }

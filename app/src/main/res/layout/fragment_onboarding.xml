@@ -6,14 +6,30 @@
     android:layout_height="match_parent"
     android:background="@color/color_bg_surface">
 
+    <TextView
+        android:id="@+id/tvBrand"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/auth_welcome_title"
+        android:textColor="@color/color_primary"
+        android:textSize="13sp"
+        app:layout_constraintBottom_toBottomOf="@id/btnSkip"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/btnSkip" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSkip"
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
         android:minHeight="48dp"
         android:text="@string/auth_onboarding_skip"
+        android:textColor="@color/color_text_secondary"
+        android:textSize="14sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -21,34 +37,19 @@
         android:id="@+id/viewPagerOnboarding"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@id/tabLayoutIndicator"
+        app:layout_constraintBottom_toTopOf="@id/btnNext"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnSkip" />
 
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/tabLayoutIndicator"
-        android:layout_width="wrap_content"
-        android:layout_height="24dp"
-        android:background="@android:color/transparent"
-        app:layout_constraintBottom_toTopOf="@id/btnNext"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:tabBackground="@drawable/selector_onboarding_dot"
-        app:tabGravity="center"
-        app:tabIndicatorHeight="0dp"
-        app:tabMaxWidth="16dp"
-        app:tabMinWidth="16dp"
-        app:tabPaddingEnd="4dp"
-        app:tabPaddingStart="4dp"
-        app:tabRippleColor="@null" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnNext"
+        style="@style/Widget.TripMate.Auth.Button"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_margin="24dp"
-        android:minHeight="52dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="36dp"
         android:text="@string/auth_onboarding_next"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

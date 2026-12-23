@@ -10,7 +10,6 @@ import vn.udn.ute.tripmate.data.local.entity.UsersEntity
 
 @Dao
 interface UsersDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertUser(user: UsersEntity): Long
 

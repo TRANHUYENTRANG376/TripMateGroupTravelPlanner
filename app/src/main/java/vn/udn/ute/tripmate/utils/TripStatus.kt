@@ -9,10 +9,11 @@ fun effectiveStatus(
     stored: TripStatus,
     startDate: LocalDate,
     endDate: LocalDate,
-    today: LocalDate
-): TripStatus = when {
-    stored == TripStatus.CANCELLED -> TripStatus.CANCELLED
-    today.isBefore(startDate) -> TripStatus.PLANNING
-    today.isAfter(endDate) -> TripStatus.COMPLETED
-    else -> TripStatus.ONGOING
-}
+    today: LocalDate,
+): TripStatus =
+    when {
+        stored == TripStatus.CANCELLED -> TripStatus.CANCELLED
+        today.isBefore(startDate) -> TripStatus.PLANNING
+        today.isAfter(endDate) -> TripStatus.COMPLETED
+        else -> TripStatus.ONGOING
+    }

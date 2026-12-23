@@ -27,7 +27,7 @@ data class Place(
     val highlightsNote: String,
     /** Phần tử đầu là ảnh bìa. */
     val imageUrls: List<String>,
-    val destination: String
+    val destination: String,
 )
 
 data class PlaceReview(
@@ -39,12 +39,16 @@ data class PlaceReview(
     val comment: String,
     val authorName: String,
     val authorAvatarUrl: String?,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
+    /** Web admin ẩn đánh giá vi phạm; chủ đánh giá thấy lý do và có thể khiếu nại. */
+    val hidden: Boolean = false,
+    val hiddenReason: String? = null,
+    val appeal: String? = null,
 )
 
 data class FavoritePlace(
     val placeId: String,
-    val savedAtMillis: Long
+    val savedAtMillis: Long,
 )
 
 data class Expense(
@@ -59,7 +63,9 @@ data class Expense(
     val splitType: String,
     val splits: Map<String, Long>,
     val createdBy: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    /** Bản thu nhỏ 400 px của ảnh hóa đơn (Mục 12: danh sách dùng thumbUrl, chi tiết dùng receiptUrl). */
+    val thumbUrl: String? = null,
 )
 
 data class Settlement(
@@ -70,14 +76,14 @@ data class Settlement(
     val amount: Long,
     val paymentMethod: PaymentMethod,
     val qrPayload: String?,
-    val settledAtMillis: Long
+    val settledAtMillis: Long,
 )
 
 data class PollOption(
     val id: String,
     val title: String,
     val subtitle: String?,
-    val addedBy: String
+    val addedBy: String,
 )
 
 data class Poll(
@@ -88,12 +94,12 @@ data class Poll(
     val status: PollStatus,
     val createdBy: String,
     val options: List<PollOption>,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
 )
 
 data class PollVote(
     /** ID = uid người bỏ phiếu. */
     val uid: String,
     val optionId: String,
-    val votedAtMillis: Long
+    val votedAtMillis: Long,
 )

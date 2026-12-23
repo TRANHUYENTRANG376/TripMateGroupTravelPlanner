@@ -19,7 +19,6 @@ import vn.udn.ute.tripmate.viewmodel.AuthViewModel
  * bỏ OTP Dialog. Thông báo nhắc kiểm tra thư rác (giới hạn ghi ở Mục 1.2).
  */
 class ForgotPasswordFragment : Fragment() {
-
     private var _binding: FragmentForgotPasswordBinding? = null
     private val binding get() = _binding!!
 
@@ -27,12 +26,19 @@ class ForgotPasswordFragment : Fragment() {
         (requireActivity().application as TripMateApplication).viewModelFactory
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
         _binding = FragmentForgotPasswordBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
         super.onViewCreated(view, savedInstanceState)
         if (savedInstanceState == null) {
             binding.edtEmail.setText(arguments?.getString(BUNDLE_EMAIL).orEmpty())
@@ -40,7 +46,11 @@ class ForgotPasswordFragment : Fragment() {
         binding.tilEmail.clearErrorOnEdit(viewModel, AuthField.EMAIL)
         binding.btnSendReset.setOnClickListener {
             binding.tvResetSent.isVisible = false
-            viewModel.sendPasswordReset(binding.edtEmail.text?.toString().orEmpty())
+            viewModel.sendPasswordReset(
+                binding.edtEmail.text
+                    ?.toString()
+                    .orEmpty(),
+            )
         }
         binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
 
@@ -68,8 +78,9 @@ class ForgotPasswordFragment : Fragment() {
         private const val BUNDLE_EMAIL = "BUNDLE_EMAIL"
 
         /** Mang email đã nhập ở màn Đăng nhập sang để người dùng không phải gõ lại. */
-        fun newInstance(email: String) = ForgotPasswordFragment().apply {
-            arguments = Bundle().apply { putString(BUNDLE_EMAIL, email.trim()) }
-        }
+        fun newInstance(email: String) =
+            ForgotPasswordFragment().apply {
+                arguments = Bundle().apply { putString(BUNDLE_EMAIL, email.trim()) }
+            }
     }
 }

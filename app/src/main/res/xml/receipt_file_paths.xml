@@ -5,4 +5,19 @@
         name="expense_receipts"
         path="receipts/" />
 
+    <!-- Báo cáo PDF/CSV tạm để chia sẻ bằng ACTION_SEND (Hiền, H-04). -->
+    <cache-path
+        name="expense_exports"
+        path="exports/" />
+
+    <!-- Ảnh QR mời để chia sẻ và ảnh chụp tạm cho ảnh đại diện (không đưa vào bản sao lưu). -->
+    <cache-path
+        name="shared_images"
+        path="shared/" />
+
+    <!-- Android 8-9: báo cáo/ảnh QR lưu trong thư mục riêng của app (không cần quyền bộ nhớ). -->
+    <external-files-path
+        name="public_exports"
+        path="." />
+
 </paths>

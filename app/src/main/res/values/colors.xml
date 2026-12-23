@@ -22,6 +22,8 @@
     <color name="color_text_secondary">#6B7280</color>
     <color name="color_text_hint">#9CA3AF</color>
     <color name="color_text_on_primary">#FFFFFF</color>
+    <!-- Chữ/biểu tượng trên nút và chip nền color_primary (sáng #0F7A63: trắng 5.27:1). -->
+    <color name="color_text_on_button_primary">#FFFFFF</color>
     <color name="color_text_on_primary_80">#CCFFFFFF</color>
     <color name="color_bg_screen">#F2F2F7</color>
     <color name="color_bg_surface">#FFFFFF</color>
@@ -45,4 +47,20 @@
     <color name="color_avatar_bg_1">#F59E0B</color>
     <color name="color_avatar_bg_2">#0284C7</color>
     <color name="color_avatar_bg_3">#0D9488</color>
+
+    <!-- Phần Ka Khuyên (K1): màu riêng của các màn Lịch trình, Địa điểm, Chuẩn bị, Bản đồ, Hồ sơ. -->
+    <color name="color_chevron">#94A3B8</color>
+    <color name="color_header_text_90">#E6FFFFFF</color>
+    <color name="color_avatar_ring">#59FFFFFF</color>
+    <color name="color_photo_button_bg">#73000000</color>
+    <color name="color_photo_badge_bg">#8C000000</color>
+    <color name="color_map_float_bg">#F2FFFFFF</color>
+    <color name="color_map_placeholder">#EAECEF</color>
+    <color name="color_sheet_handle">#CBD5E1</color>
+    <color name="color_segment_track">#E5E5EA</color>
+    <color name="color_timeline_line">#4D0F7A63</color>
+    <!-- Nền màn chào (Figma): cố định, giống nhau ở cả hai chế độ. -->
+    <color name="color_welcome_start">#0A5B49</color>
+    <color name="color_welcome_mid">#0F7A63</color>
+    <color name="color_welcome_end">#084D3E</color>
 </resources>

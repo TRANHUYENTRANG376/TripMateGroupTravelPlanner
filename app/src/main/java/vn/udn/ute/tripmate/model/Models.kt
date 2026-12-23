@@ -1,16 +1,16 @@
 package vn.udn.ute.tripmate.model
 
 data class TripAlarm(
-    val id: String,              // "{uid}_{dayIndex}"
+    val id: String, // "{uid}_{dayIndex}"
     val tripId: String,
     val userId: String,
     val dayIndex: Int,
-    val alarmDateMillis: Long,   // 00:00 của ngày báo thức, múi giờ Asia/Ho_Chi_Minh
+    val alarmDateMillis: Long, // 00:00 của ngày báo thức, múi giờ Asia/Ho_Chi_Minh
     val wakeUpTimeMin: Int,
     val departTimeMin: Int,
     val firstActivityTitle: String,
     val isManual: Boolean,
-    val isEnabled: Boolean
+    val isEnabled: Boolean,
 )
 
 data class PrepConfig(
@@ -19,7 +19,7 @@ data class PrepConfig(
     val outfitMin: Int = 20,
     val breakfastMin: Int = 30,
     val bufferMin: Int = 15,
-    val autoAlarmEnabled: Boolean = true
+    val autoAlarmEnabled: Boolean = true,
 )
 
 data class Activity(
@@ -36,5 +36,9 @@ data class Activity(
     val endTimeMin: Int,
     val travelFromPrevMin: Int,
     val distanceFromPrevKm: Double,
-    val status: String
+    val status: String,
+    val category: String = "",
+    val transportMode: String = "",
+    val costEstimate: Long = 0L,
+    val note: String? = null,
 )

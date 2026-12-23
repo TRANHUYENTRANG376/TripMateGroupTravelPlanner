@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DAC_TA_V7 Mục 12 / TH Android 16: form và nội dung căn giữa, tối đa 600dp (điện thoại dọc không bị ảnh hưởng). -->
+    <dimen name="content_max_width">600dp</dimen>
+</resources>

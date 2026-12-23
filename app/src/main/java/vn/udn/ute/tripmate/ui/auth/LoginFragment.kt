@@ -30,7 +30,6 @@ import vn.udn.ute.tripmate.viewmodel.AuthViewModel
  * Không có nút Apple. Google cần SHA-1 và OAuth client (Web) trong dự án Firebase.
  */
 class LoginFragment : Fragment() {
-
     private var _binding: FragmentLoginBinding? = null
     private val binding get() = _binding!!
 
@@ -38,22 +37,42 @@ class LoginFragment : Fragment() {
         (requireActivity().application as TripMateApplication).viewModelFactory
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
         _binding = FragmentLoginBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
         super.onViewCreated(view, savedInstanceState)
         binding.tilEmail.clearErrorOnEdit(viewModel, AuthField.EMAIL)
         binding.tilPassword.clearErrorOnEdit(viewModel, AuthField.PASSWORD)
 
         binding.btnLogin.setOnClickListener {
-            viewModel.login(binding.edtEmail.text?.toString().orEmpty(), binding.edtPassword.text?.toString().orEmpty())
+            viewModel.login(
+                binding.edtEmail.text
+                    ?.toString()
+                    .orEmpty(),
+                binding.edtPassword.text
+                    ?.toString()
+                    .orEmpty(),
+            )
         }
         binding.btnGoogle.setOnClickListener { requestGoogleIdToken() }
         binding.btnForgotPassword.setOnClickListener {
-            openAuthScreen(ForgotPasswordFragment.newInstance(binding.edtEmail.text?.toString().orEmpty()))
+            openAuthScreen(
+                ForgotPasswordFragment.newInstance(
+                    binding.edtEmail.text
+                        ?.toString()
+                        .orEmpty(),
+                ),
+            )
         }
         binding.btnGoRegister.setOnClickListener { openAuthScreen(RegisterFragment()) }
 
@@ -77,10 +96,12 @@ class LoginFragment : Fragment() {
     /** Credential Manager lấy ID token Google rồi đổi sang Firebase credential ở AuthRepository (Mục 1.2). */
     private fun requestGoogleIdToken() {
         val activity = requireActivity()
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(getString(R.string.default_web_client_id))
-            .build()
+        val googleIdOption =
+            GetGoogleIdOption
+                .Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId(getString(R.string.default_web_client_id))
+                .build()
         val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
 
         viewLifecycleOwner.lifecycleScope.launch {

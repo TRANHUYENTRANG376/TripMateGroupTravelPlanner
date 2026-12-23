@@ -10,42 +10,49 @@ import vn.udn.ute.tripmate.data.local.entity.PollVotesEntity
 
 @Dao
 interface PollVotesDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertVote(vote: PollVotesEntity): Long
 
     @Update
     suspend fun updateVote(vote: PollVotesEntity)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM poll_votes
         WHERE poll_id = :pollId
         ORDER BY voted_at DESC
-    """)
+    """,
+    )
     fun getVotesByPoll(pollId: Long): Flow<List<PollVotesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM poll_votes
         WHERE poll_id = :pollId AND member_id = :memberId
         LIMIT 1
-    """)
+    """,
+    )
     suspend fun getVoteByMember(
         pollId: Long,
-        memberId: Long
+        memberId: Long,
     ): PollVotesEntity?
 
-    @Query("""
+    @Query(
+        """
         SELECT COUNT(*) FROM poll_votes
         WHERE option_id = :optionId
-    """)
+    """,
+    )
     fun getVoteCountByOption(optionId: Long): Flow<Int>
 
-    @Query("""
+    @Query(
+        """
         SELECT option_id, COUNT(*) AS total_votes
         FROM poll_votes
         WHERE poll_id = :pollId
         GROUP BY option_id
-    """)
+    """,
+    )
     suspend fun getVoteCountsByPoll(pollId: Long): List<VoteCountResult>
 
     @Query("DELETE FROM poll_votes WHERE vote_id = :voteId")
@@ -55,7 +62,6 @@ interface PollVotesDao {
 data class VoteCountResult(
     @androidx.room.ColumnInfo(name = "option_id")
     val optionId: Long,
-
     @androidx.room.ColumnInfo(name = "total_votes")
-    val totalVotes: Int
+    val totalVotes: Int,
 )

@@ -14,18 +14,23 @@ import androidx.core.content.ContextCompat
  */
 
 /** SharedPreferences của app (chỉ dark_mode, push_enabled, last_active_trip_id - Mục 1.1). */
-fun Context.appPreferences(): SharedPreferences =
-    applicationContext.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
+fun Context.appPreferences(): SharedPreferences = applicationContext.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
 
 /** Quyền runtime đã được cấp chưa (POST_NOTIFICATIONS, CAMERA, ACCESS_FINE_LOCATION...). */
 fun Context.hasPermission(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-fun Context.toast(message: CharSequence, duration: Int = Toast.LENGTH_SHORT) {
+fun Context.toast(
+    message: CharSequence,
+    duration: Int = Toast.LENGTH_SHORT,
+) {
     Toast.makeText(this, message, duration).show()
 }
 
-fun Context.toast(@StringRes messageRes: Int, duration: Int = Toast.LENGTH_SHORT) {
+fun Context.toast(
+    @StringRes messageRes: Int,
+    duration: Int = Toast.LENGTH_SHORT,
+) {
     Toast.makeText(this, messageRes, duration).show()
 }
 

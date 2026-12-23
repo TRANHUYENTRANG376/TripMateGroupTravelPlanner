@@ -16,7 +16,7 @@ import androidx.core.view.updatePadding
 fun View.applySystemInsetsPadding(
     top: Boolean = false,
     bottom: Boolean = false,
-    includeIme: Boolean = false
+    includeIme: Boolean = false,
 ) {
     val initialTop = paddingTop
     val initialBottom = paddingBottom
@@ -24,16 +24,17 @@ fun View.applySystemInsetsPadding(
     val initialRight = paddingRight
 
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-        val bars = insets.getInsets(
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-        )
+        val bars =
+            insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
         val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
         val bottomInset = if (includeIme) maxOf(bars.bottom, ime.bottom) else bars.bottom
         view.updatePadding(
             left = initialLeft + bars.left,
             right = initialRight + bars.right,
             top = initialTop + if (top) bars.top else 0,
-            bottom = initialBottom + if (bottom) bottomInset else 0
+            bottom = initialBottom + if (bottom) bottomInset else 0,
         )
         insets
     }
@@ -45,13 +46,15 @@ fun View.requestApplyInsetsWhenAttached() {
     if (isAttachedToWindow) {
         ViewCompat.requestApplyInsets(this)
     } else {
-        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                v.removeOnAttachStateChangeListener(this)
-                ViewCompat.requestApplyInsets(v)
-            }
+        addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    ViewCompat.requestApplyInsets(v)
+                }
 
-            override fun onViewDetachedFromWindow(v: View) = Unit
-        })
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            },
+        )
     }
 }

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Chỉ bản debug: gộp vào Manifest chính để nói chuyện với Firebase Emulator qua HTTP. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Android 17 (targetSdk 37): gọi 10.0.2.2 / IP trong LAN cần quyền này; BuildTypeSetup xin lúc chạy. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application android:networkSecurityConfig="@xml/network_security_config_debug" />
 </manifest>

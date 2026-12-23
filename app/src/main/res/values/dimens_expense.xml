@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lề ngang màn Chi tiêu (Hiền, H2). Máy tính bảng (sw600dp) lề rộng hơn để nội dung căn giữa (quy tắc 11). -->
+<resources>
+    <dimen name="expense_screen_padding_h">20dp</dimen>
+</resources>

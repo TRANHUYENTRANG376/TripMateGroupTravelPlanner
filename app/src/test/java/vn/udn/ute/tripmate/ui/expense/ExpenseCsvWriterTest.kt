@@ -1,17 +1,20 @@
 package vn.udn.ute.tripmate.ui.expense
 
-import java.io.ByteArrayOutputStream
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 class ExpenseCsvWriterTest {
     @Test fun csvEscapesAndContainsUtf8Bom() {
         val output = ByteArrayOutputStream()
-        ExpenseCsvWriter.write(output, listOf(
-            ExpenseCsvWriter.Row("21/11/2026", "Ăn \"tối\", nhóm", "Mai Hiền", "Ăn uống", 500_000L),
-            ExpenseCsvWriter.Row("22/11/2026", "=2+3", "Trang", "Khác", 100L)
-        ))
+        ExpenseCsvWriter.write(
+            output,
+            listOf(
+                ExpenseCsvWriter.Row("21/11/2026", "Ăn \"tối\", nhóm", "Mai Hiền", "Ăn uống", 500_000L),
+                ExpenseCsvWriter.Row("22/11/2026", "=2+3", "Trang", "Khác", 100L),
+            ),
+        )
         val bytes = output.toByteArray()
         assertEquals(0xEF, bytes[0].toInt() and 0xFF)
         assertEquals(0xBB, bytes[1].toInt() and 0xFF)

@@ -10,7 +10,6 @@ import vn.udn.ute.tripmate.data.local.entity.TripActivitiesEntity
 
 @Dao
 interface TripActivitiesDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertActivity(activity: TripActivitiesEntity): Long
 
@@ -20,39 +19,47 @@ interface TripActivitiesDao {
     @Update
     suspend fun updateActivity(activity: TripActivitiesEntity)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM trip_activities
         WHERE trip_id = :tripId
         ORDER BY day_index ASC, order_index ASC
-    """)
+    """,
+    )
     fun getActivitiesByTrip(tripId: Long): Flow<List<TripActivitiesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM trip_activities
         WHERE trip_id = :tripId AND day_index = :dayIndex
         ORDER BY order_index ASC
-    """)
+    """,
+    )
     fun getActivitiesByDay(
         tripId: Long,
-        dayIndex: Int
+        dayIndex: Int,
     ): Flow<List<TripActivitiesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM trip_activities
         WHERE activity_id = :activityId
         LIMIT 1
-    """)
+    """,
+    )
     suspend fun getActivityById(activityId: Long): TripActivitiesEntity?
 
-    @Query("""
+    @Query(
+        """
         UPDATE trip_activities
         SET status = :status, updated_at = :updatedAt
         WHERE activity_id = :activityId
-    """)
+    """,
+    )
     suspend fun updateActivityStatus(
         activityId: Long,
         status: String,
-        updatedAt: Long
+        updatedAt: Long,
     )
 
     @Query("DELETE FROM trip_activities WHERE activity_id = :activityId")
@@ -61,7 +68,8 @@ interface TripActivitiesDao {
     @Query("DELETE FROM trip_activities WHERE trip_id = :tripId")
     suspend fun deleteActivitiesByTrip(tripId: Long)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM trip_activities a
         WHERE a.trip_id = :tripId
         AND a.order_index = (
@@ -69,57 +77,69 @@ interface TripActivitiesDao {
             WHERE b.trip_id = a.trip_id AND b.day_index = a.day_index
         )
         ORDER BY a.day_index ASC, a.start_time_min ASC
-    """)
+    """,
+    )
     suspend fun getFirstActivitiesByTrip(tripId: Long): List<TripActivitiesEntity>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM trip_activities
         WHERE trip_id = :tripId AND day_index = :dayIndex
         ORDER BY order_index ASC, start_time_min ASC
-    """)
+    """,
+    )
     suspend fun getActivitiesByDayOnce(
         tripId: Long,
-        dayIndex: Int
+        dayIndex: Int,
     ): List<TripActivitiesEntity>
 
-    @Query("""
+    @Query(
+        """
         UPDATE trip_activities
         SET order_index = :orderIndex, updated_at = :updatedAt
         WHERE activity_id = :activityId
-    """)
+    """,
+    )
     suspend fun updateActivityOrder(
         activityId: Long,
         orderIndex: Int,
-        updatedAt: Long
+        updatedAt: Long,
     )
 
-    @Query("""
+    @Query(
+        """
         SELECT COALESCE(SUM(distance_from_prev_km), 0.0)
         FROM trip_activities
         WHERE trip_id = :tripId AND day_index = :dayIndex AND order_index > 1
-    """)
+    """,
+    )
     suspend fun getTotalDistanceForDay(
         tripId: Long,
-        dayIndex: Int
+        dayIndex: Int,
     ): Double
 
-    @Query("""
+    @Query(
+        """
         SELECT COALESCE(SUM(travel_from_prev_min), 0)
         FROM trip_activities
         WHERE trip_id = :tripId AND day_index = :dayIndex AND order_index > 1
-    """)
+    """,
+    )
     suspend fun getTotalTravelTimeForDay(
         tripId: Long,
-        dayIndex: Int
+        dayIndex: Int,
     ): Int
-    @Query("""
-        SELECT * FROM trip_activities   
-        WHERE trip_id = :tripId AND day_index = :dayIndex 
-        ORDER BY order_index ASC, start_time_min ASC  
+
+    @Query(
+        """
+        SELECT * FROM trip_activities
+        WHERE trip_id = :tripId AND day_index = :dayIndex
+        ORDER BY order_index ASC, start_time_min ASC
         LIMIT 1
-    """)
+    """,
+    )
     suspend fun getFirstActivityOfDay(
         tripId: Long,
-        dayIndex: Int
+        dayIndex: Int,
     ): TripActivitiesEntity?
 }

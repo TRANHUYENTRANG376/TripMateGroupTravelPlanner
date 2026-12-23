@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Chấm chỉ trang cho TabLayout ở OnboardingFragment -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/bg_onboarding_dot_selected" android:state_selected="true" />
-    <item android:drawable="@drawable/bg_onboarding_dot_idle" />
-</selector>

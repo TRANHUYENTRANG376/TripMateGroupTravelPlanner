@@ -23,32 +23,43 @@ import vn.udn.ute.tripmate.data.local.entity.*
         SettlementTransactionsEntity::class,
         PollsEntity::class,
         PollOptionsEntity::class,
-        PollVotesEntity::class
+        PollVotesEntity::class,
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
-
     abstract fun usersDao(): UsersDao
+
     abstract fun tripsDao(): TripsDao
+
     abstract fun tripMembersDao(): TripMembersDao
 
     abstract fun placesDao(): PlacesDao
+
     abstract fun placeImagesDao(): PlaceImagesDao
+
     abstract fun favoritePlacesDao(): FavoritePlacesDao
+
     abstract fun placeReviewsDao(): PlaceReviewsDao
 
     abstract fun tripActivitiesDao(): TripActivitiesDao
+
     abstract fun prepConfigsDao(): PrepConfigsDao
+
     abstract fun tripAlarmsDao(): TripAlarmsDao
 
     abstract fun categoriesDao(): CategoriesDao
+
     abstract fun expensesDao(): ExpensesDao
+
     abstract fun expenseSplitsDao(): ExpenseSplitsDao
+
     abstract fun settlementTransactionsDao(): SettlementTransactionsDao
 
     abstract fun pollsDao(): PollsDao
+
     abstract fun pollOptionsDao(): PollOptionsDao
+
     abstract fun pollVotesDao(): PollVotesDao
 }

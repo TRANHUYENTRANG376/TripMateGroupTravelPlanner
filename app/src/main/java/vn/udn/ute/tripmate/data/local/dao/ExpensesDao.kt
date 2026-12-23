@@ -10,7 +10,6 @@ import vn.udn.ute.tripmate.data.local.entity.ExpensesEntity
 
 @Dao
 interface ExpensesDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertExpense(expense: ExpensesEntity): Long
 
@@ -20,28 +19,34 @@ interface ExpensesDao {
     @Query("SELECT * FROM expenses WHERE expense_id = :expenseId LIMIT 1")
     suspend fun getExpenseById(expenseId: Long): ExpensesEntity?
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM expenses
         WHERE trip_id = :tripId
         ORDER BY expense_date DESC
-    """)
+    """,
+    )
     fun getExpensesByTrip(tripId: Long): Flow<List<ExpensesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM expenses
         WHERE trip_id = :tripId
         AND payer_member_id = :memberId
         ORDER BY expense_date DESC
-    """)
+    """,
+    )
     fun getExpensesByPayer(
         tripId: Long,
-        memberId: Long
+        memberId: Long,
     ): Flow<List<ExpensesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT SUM(amount) FROM expenses
         WHERE trip_id = :tripId
-    """)
+    """,
+    )
     fun getTotalExpense(tripId: Long): Flow<Long?>
 
     @Query("DELETE FROM expenses WHERE expense_id = :expenseId")

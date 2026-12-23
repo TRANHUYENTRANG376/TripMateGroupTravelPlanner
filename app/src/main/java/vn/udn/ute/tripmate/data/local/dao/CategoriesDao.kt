@@ -11,7 +11,6 @@ import vn.udn.ute.tripmate.data.local.entity.CategoriesEntity
 
 @Dao
 interface CategoriesDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCategory(category: CategoriesEntity): Long
 

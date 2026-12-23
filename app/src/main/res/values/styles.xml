@@ -15,4 +15,123 @@
         <item name="android:textSize">13.5sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
+
+    <!-- Nút nền primary toàn app: chữ/icon theo color_text_on_button_primary (tối: chữ đậm trên #2DD4A8).
+         Theme đặt làm materialButtonStyle nên mọi <Button>/MaterialButton không ghi style đều dùng. -->
+    <style name="Widget.TripMate.Button" parent="Widget.Material3.Button">
+        <item name="android:textColor">@color/button_primary_foreground</item>
+        <item name="iconTint">@color/button_primary_foreground</item>
+    </style>
+
+    <style name="Widget.TripMate.Button.Unelevated" parent="Widget.Material3.Button.UnelevatedButton">
+        <item name="android:textColor">@color/button_primary_foreground</item>
+        <item name="iconTint">@color/button_primary_foreground</item>
+    </style>
+
+    <!-- Màn Auth theo Figma: nút cao 52dp nhìn thấy đủ (bỏ lề trong 6dp mặc định), chữ 16sp. -->
+    <style name="Widget.TripMate.Auth.Button" parent="Widget.TripMate.Button">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:elevation">4dp</item>
+        <item name="cornerRadius">26dp</item>
+    </style>
+
+    <!-- Bộ nút chung theo Figma (khung 375): đo từ khung video, quy đổi dp = px * 375 / 331.
+         Primary: nút đáy màn, cao 52dp, bo tròn hoàn toàn, chữ 16sp medium. -->
+    <style name="Widget.TripMate.Button.Primary" parent="Widget.TripMate.Auth.Button" />
+
+    <!-- Nút phụ nền xanh nhạt (Sao chép mã, Hiện VietQR...): cao 44dp, chữ màu primary. -->
+    <style name="Widget.TripMate.Button.Tonal" parent="Widget.Material3.Button.UnelevatedButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/color_primary</item>
+        <item name="iconTint">@color/color_primary</item>
+        <item name="backgroundTint">@color/color_primary_tint_2</item>
+        <item name="cornerRadius">22dp</item>
+    </style>
+
+    <!-- Nút phụ nền xanh đậm cỡ vừa (Chia sẻ ngay, Đánh dấu đã trả): cao 44dp. -->
+    <style name="Widget.TripMate.Button.Compact" parent="Widget.TripMate.Button.Unelevated">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="cornerRadius">22dp</item>
+    </style>
+
+    <!-- Nút viền trắng (Quét mã QR bằng Camera, Xem bản đồ): cao 48dp. -->
+    <style name="Widget.TripMate.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="iconTint">@color/color_primary</item>
+        <item name="backgroundTint">@color/color_bg_surface</item>
+        <item name="strokeColor">@color/color_divider</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">24dp</item>
+    </style>
+
+    <!-- Nút nhỏ trong hàng (Duyệt / Từ chối): cao 32dp, chữ 13sp. -->
+    <style name="Widget.TripMate.Button.Small" parent="Widget.TripMate.Button.Compact">
+        <item name="android:minHeight">32dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Widget.TripMate.Button.Small.Tonal" parent="Widget.TripMate.Button.Tonal">
+        <item name="android:minHeight">32dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/color_text_body</item>
+        <item name="backgroundTint">@color/color_bg_chip_idle</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <style name="Widget.TripMate.Auth.Label" parent="">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/color_text_secondary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Widget.TripMate.Auth.Input" parent="">
+        <item name="android:background">@null</item>
+        <item name="android:padding">0dp</item>
+        <!-- Đặt tường minh start/end: Material lấy paddingStart của EditText làm lề của dòng lỗi, nếu không sẽ lệch 16dp so với nhãn. -->
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/color_text_primary</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <!-- Thẻ trắng theo Figma: tắt lớp phủ màu theo độ cao của Material 3. -->
+    <style name="ThemeOverlay.TripMate.FlatSurface" parent="">
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <!-- Tab Lịch trình / Chi tiêu / Thành viên theo Figma: 14sp medium, không viết hoa. -->
+    <style name="TextAppearance.TripMate.HubTab" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">14sp</item>
+        <item name="textAllCaps">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
 </resources>

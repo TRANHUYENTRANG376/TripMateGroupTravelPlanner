@@ -4,14 +4,10 @@ package vn.udn.ute.tripmate.utils
 import java.util.Locale
 
 // Định dạng số với dấu chấm phân cách hàng nghìn
-private fun Long.formatNumber(): String {
-    return String.format(Locale.GERMANY, "%,d", this)
-}
+private fun Long.formatNumber(): String = String.format(Locale.GERMANY, "%,d", this)
 
 // Ví dụ: 5000000 -> 5.000.000đ
-fun Long.toCurrencyVn(): String {
-    return "${formatNumber()}đ"
-}
+fun Long.toCurrencyVn(): String = "${formatNumber()}đ"
 
 // Ví dụ: 570000 -> +570.000đ
 //         -570000 -> -570.000đ

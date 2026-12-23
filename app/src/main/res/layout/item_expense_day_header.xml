@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/tvExpenseDate"
+<!-- Tiêu đề nhóm (ngày chi ở Danh sách; tên mục ở màn Dư nợ). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvDayHeader"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingTop="18dp"
-    android:paddingBottom="12dp"
-    android:textColor="#334155"
-    android:textSize="16sp"
-    android:textStyle="bold"
-    tools:text="Thứ Bảy, 21/11/2026" />
+    android:paddingTop="16dp"
+    android:paddingBottom="8dp"
+    android:textAppearance="?attr/textAppearanceTitleSmall"
+    android:textColor="@color/color_text_secondary" />

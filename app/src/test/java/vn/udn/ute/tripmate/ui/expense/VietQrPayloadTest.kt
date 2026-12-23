@@ -1,7 +1,6 @@
 package vn.udn.ute.tripmate.ui.expense
 
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VietQrPayloadTest {

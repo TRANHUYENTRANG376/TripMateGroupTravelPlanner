@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gợi ý dưới một bình chọn (chạm để bỏ phiếu / chưa có phương án). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvPollHint"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="4dp"
+    android:paddingTop="8dp"
+    android:textColor="@color/color_text_secondary"
+    android:textSize="12sp" />

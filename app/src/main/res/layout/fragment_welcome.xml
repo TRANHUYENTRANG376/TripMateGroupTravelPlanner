@@ -4,13 +4,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/color_bg_surface"
+    android:background="@drawable/bg_welcome_gradient"
     android:fillViewport="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="24dp">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="40dp">
 
         <LinearLayout
             android:id="@+id/layoutWelcomeContent"
@@ -18,7 +22,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            app:layout_constraintBottom_toBottomOf="parent"
+            android:paddingTop="84dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
@@ -26,46 +30,76 @@
 
             <ImageView
                 android:id="@+id/ivWelcomeLogo"
-                android:layout_width="120dp"
-                android:layout_height="120dp"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:background="@drawable/bg_circle_white"
+                android:elevation="4dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_launcher_foreground" />
+                android:padding="20dp"
+                android:src="@drawable/ic_location_pin"
+                app:tint="@color/color_welcome_mid" />
 
             <TextView
                 android:id="@+id/tvWelcomeTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="20dp"
+                android:letterSpacing="-0.025"
                 android:text="@string/auth_welcome_title"
-                android:textAppearance="?attr/textAppearanceHeadlineMedium"
-                android:textColor="@color/color_primary" />
+                android:textColor="@color/white"
+                android:textSize="32sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvWelcomeSubtitle"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
+                android:lineSpacingExtra="6dp"
+                android:maxWidth="260dp"
                 android:text="@string/auth_welcome_subtitle"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="@color/color_text_secondary" />
+                android:textColor="@color/color_header_text_90"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="48dp"
+            android:clipChildren="false"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layoutWelcomeContent"
+            app:layout_constraintVertical_bias="1"
+            app:layout_constraintWidth_max="600dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnGetStarted"
+                style="@style/Widget.TripMate.Auth.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="48dp"
-                android:minHeight="52dp"
-                android:text="@string/auth_action_get_started" />
+                android:elevation="6dp"
+                android:text="@string/auth_welcome_get_started"
+                android:textColor="@color/color_welcome_mid"
+                app:backgroundTint="@color/white" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHaveAccount"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.TripMate.Auth.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:minHeight="52dp"
-                android:text="@string/auth_action_have_account" />
+                android:elevation="0dp"
+                android:minHeight="50dp"
+                android:text="@string/auth_action_have_account"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                app:backgroundTint="@color/color_header_btn_bg"
+                app:strokeColor="@color/color_header_btn_border"
+                app:strokeWidth="1.5dp" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

@@ -17,7 +17,7 @@ fun UiState<*>.applyVisibility(
     content: View,
     skeleton: View,
     empty: View,
-    error: View
+    error: View,
 ) {
     skeleton.isVisible = this is UiState.Loading
     empty.isVisible = this is UiState.Empty
@@ -33,7 +33,7 @@ fun View.showSnackbar(
     message: CharSequence,
     actionText: CharSequence? = null,
     duration: Int = Snackbar.LENGTH_LONG,
-    action: (() -> Unit)? = null
+    action: (() -> Unit)? = null,
 ): Snackbar {
     val snackbar = Snackbar.make(this, message, duration)
     if (actionText != null && action != null) {
