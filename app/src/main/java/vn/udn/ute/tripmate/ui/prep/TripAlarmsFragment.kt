@@ -21,21 +21,30 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import vn.udn.ute.tripmate.R
 import vn.udn.ute.tripmate.TripMateApplication
 import vn.udn.ute.tripmate.data.remote.firestore.UiEvent
+import vn.udn.ute.tripmate.data.repository.PrepRepository
 import vn.udn.ute.tripmate.databinding.FragmentTripAlarmsBinding
+import vn.udn.ute.tripmate.model.Activity
 import vn.udn.ute.tripmate.model.Trip
 import vn.udn.ute.tripmate.model.TripAlarm
 import vn.udn.ute.tripmate.model.UiState
+import vn.udn.ute.tripmate.ui.adapter.AlarmRow
 import vn.udn.ute.tripmate.ui.adapter.TripAlarmAdapter
 import vn.udn.ute.tripmate.utils.AlarmScheduler
 import vn.udn.ute.tripmate.utils.showSnackbar
 import vn.udn.ute.tripmate.viewmodel.PrepViewModel
 import vn.udn.ute.tripmate.viewmodel.SessionViewModel
 
+/**
+ * Báo thức thông minh từng ngày (K-05, K-08, frame 03). Chuyến lấy từ SessionViewModel; Switch và giờ tay
+ * ghi alarms/{uid}_{dayIndex} (giờ tay đặt isManual = true). Thiếu quyền báo thức chính xác thì nói thật
+ * "Báo thức có thể lệch vài phút" và có nút mở màn cấp quyền. Quyền thông báo xin khi người dùng bật báo thức.
+ */
 class TripAlarmsFragment : Fragment() {
-
     private var _binding: FragmentTripAlarmsBinding? = null
     private val binding get() = _binding!!
 
@@ -45,25 +54,30 @@ class TripAlarmsFragment : Fragment() {
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) _binding?.root?.showSnackbar("Chưa cấp quyền thông báo nên báo thức sẽ không hiện")
+            if (!granted) _binding?.root?.showSnackbar(getString(R.string.alarm_notification_denied_hint))
         }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View {
         _binding = FragmentTripAlarmsBinding.inflate(inflater, container, false)
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
         super.onViewCreated(view, savedInstanceState)
         val adapter = TripAlarmAdapter(onToggle = ::handleAlarmToggle, onCustomize = ::showTimePicker)
         binding.rvAlarms.layoutManager = LinearLayoutManager(requireContext())
         binding.rvAlarms.adapter = adapter
 
-        binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
-        binding.tvHeaderCustomize.setOnClickListener {
-            val first = (viewModel.alarms.value as? UiState.Success)?.data?.firstOrNull()
-            if (first != null) showTimePicker(first) else binding.root.showSnackbar("Chưa có báo thức để tùy chỉnh")
-        }
+        binding.header.tvHeaderTitle.setText(R.string.alarms_bao_thuc_chuyen_di)
+        binding.header.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        binding.tvHeaderCustomize.setOnClickListener { pickAlarmToEdit() }
         binding.btnGrantExactAlarm.setOnClickListener { openExactAlarmSettings() }
         binding.btnBatteryGuide.setOnClickListener { showBatteryGuide() }
         updateExactAlarmBanner()
@@ -71,11 +85,14 @@ class TripAlarmsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { session.currentTrip.collect(::bindTrip) }
-                launch { viewModel.alarms.collect { renderAlarms(it, adapter) } }
+                launch {
+                    combine(viewModel.alarms, viewModel.firstActivities) { alarms, activities -> alarms to activities }
+                        .collect { (alarms, activities) -> renderAlarms(alarms, activities, adapter) }
+                }
                 launch {
                     viewModel.uiState.collect { state ->
                         val prepTotal = state.hygieneMin + state.outfitMin + state.breakfastMin
-                        binding.tvAlarmsSubtitle.text = "Đồng bộ với cấu hình chuẩn bị ${prepTotal}p + đệm ${state.bufferMin}p"
+                        binding.tvAlarmsSubtitle.text = getString(R.string.alarms_sync_subtitle, prepTotal, state.bufferMin)
                     }
                 }
                 launch { viewModel.events.collect(::showEvent) }
@@ -98,33 +115,64 @@ class TripAlarmsFragment : Fragment() {
         viewModel.bind(trip?.id, trip?.title.orEmpty())
     }
 
-    private fun renderAlarms(state: UiState<List<TripAlarm>>, adapter: TripAlarmAdapter) {
+    private fun renderAlarms(
+        state: UiState<List<TripAlarm>>,
+        activities: Map<Int, Activity>,
+        adapter: TripAlarmAdapter,
+    ) {
         val list = (state as? UiState.Success)?.data.orEmpty()
         binding.rvAlarms.isVisible = list.isNotEmpty()
         binding.layoutEmptyAlarms.isVisible = list.isEmpty() && state !is UiState.Loading
         when {
             session.currentTripId.value == null -> {
-                binding.tvEmptyTitle.text = "Chưa có chuyến đi nào"
-                binding.tvEmptySubtitle.text = "Tạo hoặc tham gia một chuyến để đặt báo thức"
+                binding.tvEmptyTitle.text = getString(R.string.state_empty_no_trip)
+                binding.tvEmptySubtitle.text = getString(R.string.alarms_empty_no_trip_subtitle)
             }
             state is UiState.Error -> {
-                binding.tvEmptyTitle.text = "Không tải được báo thức"
+                binding.tvEmptyTitle.text = getString(R.string.alarms_load_error)
                 binding.tvEmptySubtitle.text = state.message
             }
             else -> {
-                binding.tvEmptyTitle.text = "Chưa có báo thức"
-                binding.tvEmptySubtitle.text = "Thêm hoạt động vào lịch trình và bấm \"Lưu và áp dụng\" ở mục Chuẩn bị"
+                binding.tvEmptyTitle.text = getString(R.string.alarms_empty_title)
+                binding.tvEmptySubtitle.text = getString(R.string.alarms_empty_subtitle)
             }
         }
-        adapter.submitList(list)
+        adapter.submitList(
+            list.map { AlarmRow(it, activities[it.dayIndex]?.startTimeMin, activities[it.dayIndex]?.title) },
+        )
     }
 
-    private fun handleAlarmToggle(alarm: TripAlarm, isEnabled: Boolean) {
+    /** "Tùy chỉnh" trên tiêu đề: một ngày thì mở luôn bộ chọn giờ, nhiều ngày thì hỏi ngày nào. */
+    private fun pickAlarmToEdit() {
+        val alarms = (viewModel.alarms.value as? UiState.Success)?.data.orEmpty()
+        when {
+            alarms.isEmpty() -> binding.root.showSnackbar(getString(R.string.alarm_none_to_edit))
+            alarms.size == 1 -> showTimePicker(alarms.first())
+            else ->
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.alarm_pick_day)
+                    .setItems(
+                        alarms
+                            .map {
+                                getString(R.string.alarm_day_date, it.dayIndex, PrepRepository.formatTime(it.wakeUpTimeMin))
+                            }.toTypedArray(),
+                    ) { _, i -> showTimePicker(alarms[i]) }
+                    .setNegativeButton(R.string.expense_cancel, null)
+                    .show()
+        }
+    }
+
+    private fun handleAlarmToggle(
+        alarm: TripAlarm,
+        isEnabled: Boolean,
+    ) {
         if (isEnabled) {
             requestNotificationPermissionIfNeeded()
             updateExactAlarmBanner()
             if (!AlarmScheduler.canScheduleExactAlarms(requireContext())) {
-                binding.root.showSnackbar(EXACT_ALARM_WARNING, "CẤP QUYỀN") { openExactAlarmSettings() }
+                binding.root.showSnackbar(getString(R.string.alarm_exact_warning), getString(R.string.alarm_grant_permission_upper)) {
+                    openExactAlarmSettings()
+                }
             }
         }
         viewModel.toggleAlarmEnabled(alarm, isEnabled)
@@ -132,12 +180,14 @@ class TripAlarmsFragment : Fragment() {
 
     private fun showTimePicker(alarm: TripAlarm) {
         if (childFragmentManager.findFragmentByTag(TAG_TIME_PICKER) != null) return
-        val picker = MaterialTimePicker.Builder()
-            .setTimeFormat(TimeFormat.CLOCK_24H)
-            .setHour((alarm.wakeUpTimeMin / 60).coerceIn(0, 23))
-            .setMinute((alarm.wakeUpTimeMin % 60).coerceIn(0, 59))
-            .setTitleText("Tùy chỉnh báo thức Ngày ${alarm.dayIndex}")
-            .build()
+        val picker =
+            MaterialTimePicker
+                .Builder()
+                .setTimeFormat(TimeFormat.CLOCK_24H)
+                .setHour((alarm.wakeUpTimeMin / 60).coerceIn(0, 23))
+                .setMinute((alarm.wakeUpTimeMin % 60).coerceIn(0, 59))
+                .setTitleText(getString(R.string.alarm_customize_title, alarm.dayIndex))
+                .build()
         picker.addOnPositiveButtonClickListener {
             viewModel.updateAlarmTimeManually(alarm, picker.hour * 60 + picker.minute)
         }
@@ -146,8 +196,9 @@ class TripAlarmsFragment : Fragment() {
 
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val granted = ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+        val granted =
+            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
         if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -155,7 +206,7 @@ class TripAlarmsFragment : Fragment() {
         val binding = _binding ?: return
         val needsPermission = !AlarmScheduler.canScheduleExactAlarms(requireContext())
         binding.cardExactAlarmBanner.isVisible = needsPermission
-        if (needsPermission) binding.tvExactAlarmHint.text = EXACT_ALARM_WARNING
+        if (needsPermission) binding.tvExactAlarmHint.text = getString(R.string.alarm_exact_warning)
     }
 
     private fun openExactAlarmSettings() {
@@ -163,36 +214,36 @@ class TripAlarmsFragment : Fragment() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(requireContext(), "Không mở được cài đặt báo thức chính xác trên thiết bị này", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), getString(R.string.alarm_settings_unavailable), Toast.LENGTH_SHORT).show()
         } catch (_: SecurityException) {
-            Toast.makeText(requireContext(), "Vui lòng cấp quyền báo thức chính xác trong Cài đặt ứng dụng", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), getString(R.string.alarm_grant_in_settings), Toast.LENGTH_SHORT).show()
         }
     }
 
+    /** K-08: chỉ hướng dẫn; app không tự yêu cầu miễn tối ưu pin. */
     private fun showBatteryGuide() {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Giữ báo thức hoạt động")
+            .setTitle(getString(R.string.alarm_keep_alive_title))
             .setMessage(
-                "Một số máy (Xiaomi, Oppo, Vivo, Samsung…) tự tắt ứng dụng chạy nền nên báo thức có thể không kêu.\n\n" +
-                    "• Cài đặt › Ứng dụng › TripMate › Pin: chọn \"Không giới hạn\".\n" +
-                    "• Bật \"Tự khởi động\" (Xiaomi, Oppo, Vivo).\n" +
-                    "• Khóa TripMate trong màn đa nhiệm để không bị dọn."
-            )
-            .setPositiveButton("Đã hiểu", null)
+                getString(R.string.alarm_keep_alive_intro) + "\n\n" +
+                    getString(R.string.alarm_tip_battery) + "\n" +
+                    getString(R.string.alarm_tip_autostart) + "\n" +
+                    getString(R.string.alarm_tip_recents),
+            ).setPositiveButton(getString(R.string.alarm_tip_understood), null)
             .show()
     }
 
     private fun showEvent(event: UiEvent) {
-        val text = when (event) {
-            is UiEvent.Message -> event.text
-            is UiEvent.WriteFailed -> event.text
-        }
+        val text =
+            when (event) {
+                is UiEvent.Message -> event.text
+                is UiEvent.WriteFailed -> event.text
+            }
         binding.root.showSnackbar(text)
     }
 
     companion object {
         private const val TAG_TIME_PICKER = "trip_alarm_time_picker"
-        private const val EXACT_ALARM_WARNING = "Báo thức có thể lệch vài phút vì chưa có quyền báo thức chính xác"
 
         fun newInstance(): TripAlarmsFragment = TripAlarmsFragment()
     }
