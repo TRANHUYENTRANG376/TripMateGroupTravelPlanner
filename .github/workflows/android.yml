@@ -1,0 +1,74 @@
+# CI Android (DAC_TA_V7 Mục 12.9): ktlint + lint, Unit Test JVM, build release R8.
+# Phiên bản action tra trên GitHub Releases ngày 2026-12-13.
+# Secret cần khai báo trong Settings > Secrets and variables > Actions (không commit):
+#   GOOGLE_SERVICES_JSON_BASE64  nội dung app/google-services.json mã hóa base64
+#   MAPS_API_KEY                 khóa Maps (thiếu thì build dùng giá trị giả trong local.defaults.properties)
+name: Android CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - "functions/**"
+      - "rules-tests/**"
+      - "*.rules"
+      - "**.md"
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Kiểm tra mã (ktlint, lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Tạo google-services.json từ secret
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+      - run: ./gradlew ktlintCheck lint
+
+  unit-test:
+    name: Unit Test và UI trên JVM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Tạo google-services.json từ secret
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+      - run: ./gradlew testDebugUnitTest
+
+  release:
+    name: Build release (R8 bật)
+    if: github.base_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Tạo google-services.json và khóa Maps từ secret
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+        run: |
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+          if [ -n "$MAPS_API_KEY" ]; then echo "MAPS_API_KEY=$MAPS_API_KEY" > local.properties; fi
+      - run: ./gradlew assembleRelease

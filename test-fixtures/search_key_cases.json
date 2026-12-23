@@ -1,0 +1,9 @@
+[
+  { "input": "Sơn Trà", "expected": "son tra" },
+  { "input": "Đà  Nẵng", "expected": "da nang" },
+  { "input": "BÀ NÀ Hills", "expected": "ba na hills" },
+  { "input": "  Phố cổ Hội An ", "expected": "pho co hoi an" },
+  { "input": "Bán đảo Sơn Trà & Chùa Linh Ứng", "expected": "ban dao son tra & chua linh ung" },
+  { "input": "Chợ đêm Sơn Trà", "expected": "cho dem son tra" },
+  { "input": "Cà phê Trứng 43", "expected": "ca phe trung 43" }
+]

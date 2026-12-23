@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && firebase emulators:exec --only firestore,storage --project demo-tripmate \"node --test --test-concurrency=1 \\\"test/**/*.test.mjs\\\"\"",
-    "test:unit": "npm run build && node --test test/itinerary.test.mjs test/balance.test.mjs"
+    "test:unit": "npm run build && node --test test/itinerary.test.mjs test/balance.test.mjs test/members.test.mjs test/onPollCreated.test.mjs test/seedPlaces.test.mjs test/onExpenseCreated.test.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.6.0",

@@ -1,0 +1,47 @@
+{
+  "description": "TC-20 (DAC_TA_V7 Mục 7.4, 9): dữ liệu TC-01..TC-05 dùng chung cho Unit Test Kotlin (DebtSimplifier) và test Cloud Function (balance.ts, leaveTrip). Tiền là số nguyên VNĐ.",
+  "members": ["uid_trang", "uid_hien", "uid_anhuy", "uid_khuyen"],
+  "expenses": [
+    { "payerId": "uid_trang", "amount": 1620000, "splits": { "uid_trang": 405000, "uid_hien": 405000, "uid_anhuy": 405000, "uid_khuyen": 405000 } },
+    { "payerId": "uid_hien", "amount": 480000, "splits": { "uid_trang": 120000, "uid_hien": 120000, "uid_anhuy": 120000, "uid_khuyen": 120000 } },
+    { "payerId": "uid_anhuy", "amount": 2100000, "splits": { "uid_trang": 525000, "uid_hien": 525000, "uid_anhuy": 525000, "uid_khuyen": 525000 } }
+  ],
+  "cases": [
+    {
+      "id": "TC-01",
+      "kind": "netBalances",
+      "settlements": [],
+      "expectedNet": { "uid_trang": 570000, "uid_hien": -570000, "uid_anhuy": 1050000, "uid_khuyen": -1050000 }
+    },
+    {
+      "id": "TC-02",
+      "kind": "netBalances",
+      "settlements": [],
+      "expectedNet": { "uid_trang": 570000, "uid_hien": -570000, "uid_anhuy": 1050000, "uid_khuyen": -1050000 },
+      "expectedTransactions": [
+        { "fromId": "uid_khuyen", "toId": "uid_anhuy", "amount": 1050000 },
+        { "fromId": "uid_hien", "toId": "uid_trang", "amount": 570000 }
+      ]
+    },
+    {
+      "id": "TC-03",
+      "kind": "netBalances",
+      "settlements": [{ "fromId": "uid_khuyen", "toId": "uid_anhuy", "amount": 1050000 }],
+      "expectedNet": { "uid_trang": 570000, "uid_hien": -570000, "uid_anhuy": 0, "uid_khuyen": 0 },
+      "expectedTransactions": [{ "fromId": "uid_hien", "toId": "uid_trang", "amount": 570000 }]
+    },
+    {
+      "id": "TC-04",
+      "kind": "simplify",
+      "net": { "a": -100000, "b": 0, "c": 100000 },
+      "expectedTransactions": [{ "fromId": "a", "toId": "c", "amount": 100000 }]
+    },
+    {
+      "id": "TC-05",
+      "kind": "splitEqually",
+      "amount": 100000,
+      "memberIds": ["c", "a", "b"],
+      "expectedSplits": { "a": 33334, "b": 33333, "c": 33333 }
+    }
+  ]
+}

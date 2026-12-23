@@ -1,0 +1,32 @@
+# CI Cloud Functions (DAC_TA_V7 Mục 12.9): npm test trong functions (dùng test-fixtures chung).
+# Thư mục functions được tạo ở giai đoạn P7; trước đó workflow này không chạy.
+name: Functions CI
+
+on:
+  pull_request:
+    paths:
+      - "functions/**"
+
+permissions:
+  contents: read
+
+jobs:
+  functions:
+    name: Cloud Functions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+      - run: npm test
