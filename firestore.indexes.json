@@ -23,6 +23,23 @@
         { "fieldPath": "destination", "order": "ASCENDING" },
         { "fieldPath": "searchKey", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "places",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "category", "order": "ASCENDING" },
+        { "fieldPath": "destination", "order": "ASCENDING" },
+        { "fieldPath": "searchKey", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "places",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "category", "order": "ASCENDING" },
+        { "fieldPath": "searchKey", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
