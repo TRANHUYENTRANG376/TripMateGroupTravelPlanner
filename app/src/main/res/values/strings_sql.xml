@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Số liệu từ bản sao SQL (server trong sql-server). Ẩn hết khi không có server. -->
+<resources>
+    <string name="sql_summary_title">Tổng quan từ SQL</string>
+    <string name="sql_summary_total">Tổng chi %1$s (%2$d khoản)</string>
+    <string name="sql_summary_category_line">%1$s: %2$s</string>
+    <string name="sql_summary_owed">%1$s được nợ %2$s</string>
+    <string name="sql_summary_owes">%1$s đang nợ %2$s</string>
+    <string name="sql_summary_settled">Không ai nợ ai</string>
+    <string name="sql_report_button">Xuất báo cáo từ SQL (CSV)</string>
+    <string name="sql_report_failed">Chưa lấy được báo cáo từ máy chủ</string>
+    <string name="sql_report_chooser">Chia sẻ báo cáo</string>
+    <string name="sql_csv_trip_header">Mã chuyến,Tên chuyến,Điểm đến,Ngày đi,Ngày về,Ngân sách,Đã chi,Số thành viên</string>
+    <string name="sql_csv_members_header">Thành viên,Vai trò,Đã trả,Phần phải chịu,Số dư</string>
+    <string name="sql_csv_activities_header">Ngày thứ,Bắt đầu,Kết thúc,Hoạt động,Địa điểm,Chi phí dự kiến</string>
+    <string name="sql_csv_expenses_header">Ngày chi,Khoản chi,Người trả,Danh mục,Số tiền</string>
+</resources>
