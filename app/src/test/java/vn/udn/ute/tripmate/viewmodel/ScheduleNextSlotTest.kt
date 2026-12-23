@@ -5,11 +5,24 @@ import org.junit.Test
 import vn.udn.ute.tripmate.model.Activity
 
 class ScheduleNextSlotTest {
-
-    private fun activity(start: Int, end: Int) = Activity(
-        id = "a$start", tripId = "t", dayIndex = 1, orderIndex = 1, placeId = null, title = "x", location = "",
-        lat = 0.0, lng = 0.0, startTimeMin = start, endTimeMin = end, travelFromPrevMin = 0,
-        distanceFromPrevKm = 0.0, status = ScheduleViewModel.STATUS_PENDING
+    private fun activity(
+        start: Int,
+        end: Int,
+    ) = Activity(
+        id = "a$start",
+        tripId = "t",
+        dayIndex = 1,
+        orderIndex = 1,
+        placeId = null,
+        title = "x",
+        location = "",
+        lat = 0.0,
+        lng = 0.0,
+        startTimeMin = start,
+        endTimeMin = end,
+        travelFromPrevMin = 0,
+        distanceFromPrevKm = 0.0,
+        status = ScheduleViewModel.STATUS_PENDING,
     )
 
     @Test
