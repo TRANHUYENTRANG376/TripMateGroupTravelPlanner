@@ -11,7 +11,7 @@ import vn.udn.ute.tripmate.utils.AlarmSyncPlanner.PrepSettings
 class TripAlarmsSyncTest {
     private fun hm(
         hour: Int,
-        minute: Int
+        minute: Int,
     ): Int = hour * 60 + minute
 
     @Test
@@ -23,7 +23,7 @@ class TripAlarmsSyncTest {
                 DayAlarm(dayIndex = 2, wakeUpMin = hm(5, 0), departMin = hm(7, 0)),
                 manualDay3,
                 DayAlarm(dayIndex = 4, wakeUpMin = hm(5, 0), departMin = hm(7, 0), isEnabled = false),
-                DayAlarm(dayIndex = 5, wakeUpMin = hm(5, 0), departMin = hm(7, 0))
+                DayAlarm(dayIndex = 5, wakeUpMin = hm(5, 0), departMin = hm(7, 0)),
             )
         val activities =
             listOf(
@@ -31,7 +31,7 @@ class TripAlarmsSyncTest {
                 FirstActivity(dayIndex = 2, startTimeMin = hm(8, 0), travelFromLodgingMin = 20),
                 FirstActivity(dayIndex = 3, startTimeMin = hm(8, 30), travelFromLodgingMin = 25),
                 FirstActivity(dayIndex = 4, startTimeMin = hm(9, 0), travelFromLodgingMin = 15),
-                FirstActivity(dayIndex = 5, startTimeMin = hm(10, 0), travelFromLodgingMin = 20)
+                FirstActivity(dayIndex = 5, startTimeMin = hm(10, 0), travelFromLodgingMin = 20),
             )
 
         val prep = PrepSettings(hygieneMin = 25, outfitMin = 20, breakfastMin = 30, bufferMin = 15)
