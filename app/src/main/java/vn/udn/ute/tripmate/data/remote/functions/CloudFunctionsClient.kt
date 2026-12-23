@@ -7,36 +7,49 @@ import kotlinx.coroutines.withTimeout
 import vn.udn.ute.tripmate.utils.Constants
 
 /** Kết quả joinTripByCode: chuyến được tìm thấy và trạng thái tham gia (thường là PENDING). */
-data class JoinTripResult(val tripId: String, val joinStatus: String)
+data class JoinTripResult(
+    val tripId: String,
+    val joinStatus: String,
+)
 
 /** leaveTrip bị từ chối vì số dư ròng khác 0 (DAC_TA_V7 Mục 5.6); balance tính ở server, đơn vị VNĐ. */
-class LeaveTripBlockedException(val balance: Long) : Exception("Còn số dư $balance chưa tất toán")
+class LeaveTripBlockedException(
+    val balance: Long,
+) : Exception("Còn số dư $balance chưa tất toán")
 
 /**
  * Gọi Cloud Functions callable (DAC_TA_V7 Mục 2.1 data/remote/functions, 5.6).
  * Các thao tác này cần mạng (Mục 12.2): bọc withTimeout; lỗi ném FirebaseFunctionsException
  * để ViewModel đổi sang thông báo. Tên hàm và dạng dữ liệu khớp functions/ (giai đoạn P7).
  */
-class CloudFunctionsClient(private val functions: FirebaseFunctions) {
-
+class CloudFunctionsClient(
+    private val functions: FirebaseFunctions,
+) {
+    // CHẾ ĐỘ SPARK (S1): joinTripByCode, reviewJoinRequest, leaveTrip không còn được gọi (Function chưa triển
+    // khai); app ghi thẳng Firestore trong TripMemberDataSource. Giữ lại để dùng khi lên Blaze.
     suspend fun joinTripByCode(code: String): JoinTripResult {
-        val data = call(JOIN_TRIP_BY_CODE, mapOf("code" to code)) as? Map<*, *>
-            ?: throw IllegalStateException("$JOIN_TRIP_BY_CODE trả dữ liệu không hợp lệ")
+        val data =
+            call(JOIN_TRIP_BY_CODE, mapOf("code" to code)) as? Map<*, *>
+                ?: throw IllegalStateException("$JOIN_TRIP_BY_CODE trả dữ liệu không hợp lệ")
         return JoinTripResult(
             tripId = data["tripId"] as? String ?: throw IllegalStateException("Thiếu tripId"),
-            joinStatus = data["joinStatus"] as? String ?: "PENDING"
+            joinStatus = data["joinStatus"] as? String ?: "PENDING",
         )
     }
 
-    /** Chỉ Trưởng nhóm; approve = true -> APPROVED, false -> REJECTED. */
-    suspend fun reviewJoinRequest(tripId: String, targetUid: String, approve: Boolean) {
+   
+    suspend fun reviewJoinRequest(
+        tripId: String,
+        targetUid: String,
+        approve: Boolean,
+    ) {
         call(
             REVIEW_JOIN_REQUEST,
             mapOf(
                 "tripId" to tripId,
                 "targetUid" to targetUid,
-                "decision" to if (approve) "APPROVED" else "REJECTED"
-            )
+                "decision" to if (approve) "APPROVED" else "REJECTED",
+            ),
         )
     }
 
@@ -57,22 +70,24 @@ class CloudFunctionsClient(private val functions: FirebaseFunctions) {
      * Trả danh sách hoạt động thô (mỗi phần tử là map trường activities); client ghi bằng một batch.
      * LLM chạy lâu hơn thao tác thường nên dùng thời gian chờ riêng.
      */
+    // CHẾ ĐỘ SPARK (S4): không còn được gọi; app dùng ItineraryPlanner. Giữ lại để dùng khi lên Blaze.
     suspend fun generateItinerary(
         tripId: String,
         paceLevel: String,
         budgetTier: String,
-        preferredTopics: List<String>
+        preferredTopics: List<String>,
     ): List<Map<String, Any?>> {
-        val data = call(
-            GENERATE_ITINERARY,
-            mapOf(
-                "tripId" to tripId,
-                "paceLevel" to paceLevel,
-                "budgetTier" to budgetTier,
-                "preferredTopics" to preferredTopics
-            ),
-            timeoutMillis = GENERATE_TIMEOUT_MS
-        ) as? Map<*, *> ?: throw IllegalStateException("$GENERATE_ITINERARY trả dữ liệu không hợp lệ")
+        val data =
+            call(
+                GENERATE_ITINERARY,
+                mapOf(
+                    "tripId" to tripId,
+                    "paceLevel" to paceLevel,
+                    "budgetTier" to budgetTier,
+                    "preferredTopics" to preferredTopics,
+                ),
+                timeoutMillis = GENERATE_TIMEOUT_MS,
+            ) as? Map<*, *> ?: throw IllegalStateException("$GENERATE_ITINERARY trả dữ liệu không hợp lệ")
         val items = data["activities"] as? List<*> ?: emptyList<Any?>()
         return items.mapNotNull { item ->
             (item as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to v }
@@ -80,17 +95,25 @@ class CloudFunctionsClient(private val functions: FirebaseFunctions) {
     }
 
     /** Hard Delete, chỉ Trưởng nhóm; confirmDataLoss sau hộp thoại xác nhận hai bước (Mục 12.6). */
-    suspend fun deleteTrip(tripId: String, confirmDataLoss: Boolean = false) {
+    suspend fun deleteTrip(
+        tripId: String,
+        confirmDataLoss: Boolean = false,
+    ) {
         call(DELETE_TRIP, mapOf("tripId" to tripId, "confirmDataLoss" to confirmDataLoss))
     }
 
     private suspend fun call(
         name: String,
         payload: Map<String, Any?>,
-        timeoutMillis: Long = Constants.NETWORK_TIMEOUT_MS
-    ): Any? = withTimeout(timeoutMillis) {
-        functions.getHttpsCallable(name).call(payload).await().getData()
-    }
+        timeoutMillis: Long = Constants.NETWORK_TIMEOUT_MS,
+    ): Any? =
+        withTimeout(timeoutMillis) {
+            functions
+                .getHttpsCallable(name)
+                .call(payload)
+                .await()
+                .getData()
+        }
 
     companion object {
         const val JOIN_TRIP_BY_CODE = "joinTripByCode"
