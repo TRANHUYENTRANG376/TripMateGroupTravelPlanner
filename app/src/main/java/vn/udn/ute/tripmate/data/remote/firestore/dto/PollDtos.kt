@@ -9,18 +9,18 @@ data class PollDto(
     val status: String = "OPEN",
     val createdBy: String = "",
     val options: List<PollOptionDto> = emptyList(),
-    val createdAt: Timestamp = Timestamp(0, 0)
+    val createdAt: Timestamp = Timestamp(0, 0),
 )
 
 data class PollOptionDto(
     val id: String = "",
     val title: String = "",
     val subtitle: String? = null,
-    val addedBy: String = ""
+    val addedBy: String = "",
 )
 
 /** trips/{id}/polls/{pid}/votes/{uid}: ID = uid nên một người một phiếu. */
 data class VoteDto(
     val optionId: String = "",
-    val votedAt: Timestamp = Timestamp(0, 0)
+    val votedAt: Timestamp = Timestamp(0, 0),
 )
