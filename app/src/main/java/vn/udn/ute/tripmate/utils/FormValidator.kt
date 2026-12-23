@@ -6,7 +6,6 @@ package vn.udn.ute.tripmate.utils
  * Kiểm thử: TC-10, TC-11, TC-12, TC-13 (Mục 7).
  */
 object FormValidator {
-
     /** Firebase Auth yêu cầu mật khẩu tối thiểu 6 ký tự. */
     const val MIN_PASSWORD_LENGTH = 6
 
@@ -32,7 +31,7 @@ object FormValidator {
     fun validateTripCode(code: String): Boolean = TRIP_CODE_REGEX.matches(normalizeTripCode(code))
 
     /** Tiền là Long (VNĐ): ép bằng toLongOrNull() ?: 0L. */
-    fun parseAmount(amount: String): Long = amount.trim().toLongOrNull() ?: 0L
+    fun parseAmount(amount: String): Long = amount.filter(Char::isDigit).toLongOrNull() ?: 0L
 
     fun validateAmount(amount: String): Boolean = parseAmount(amount) > 0L
 }
