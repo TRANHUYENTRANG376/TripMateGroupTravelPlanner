@@ -1,20 +1,30 @@
 package vn.udn.ute.tripmate.utils
 
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
+/** AlarmTime (BAO_CAO Mục 4.6, DAC_TA_V7 Mục 12.4): múi giờ Asia/Ho_Chi_Minh, không hẹn báo thức đã qua. */
 class AlarmTimeTest {
-
     private val vn = ZoneId.of("Asia/Ho_Chi_Minh")
     private val tripStart = LocalDate.of(2026, 12, 20)
 
-    private fun vnMillis(y: Int, mo: Int, d: Int, h: Int = 0, mi: Int = 0): Long =
-        LocalDateTime.of(y, mo, d, h, mi).atZone(vn).toInstant().toEpochMilli()
+    private fun vnMillis(
+        y: Int,
+        mo: Int,
+        d: Int,
+        h: Int = 0,
+        mi: Int = 0,
+    ): Long =
+        LocalDateTime
+            .of(y, mo, d, h, mi)
+            .atZone(vn)
+            .toInstant()
+            .toEpochMilli()
 
     @Test
     fun alarmDateMillis_dayIndexVaLuiMotNgayKhiDayTruocNuaDem() {
@@ -32,8 +42,13 @@ class AlarmTimeTest {
 
     @Test
     fun triggerAtMillis_khongPhuThuocMuiGioMay() {
-        val utcMidnight = LocalDate.of(2026, 12, 20).atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
-
+        val utcMidnight =
+            LocalDate
+                .of(2026, 12, 20)
+                .atStartOfDay(ZoneId.of("UTC"))
+                .toInstant()
+                .toEpochMilli()
+        // 00:00 UTC = 07:00 ngày 20/12 giờ Việt Nam, nên vẫn là ngày 20/12 theo múi giờ VN
         assertEquals(vnMillis(2026, 12, 20, 5, 48), AlarmTime.triggerAtMillis(utcMidnight, 348))
     }
 
