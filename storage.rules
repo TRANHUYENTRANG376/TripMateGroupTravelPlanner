@@ -1,0 +1,26 @@
+// Cloud Storage Security Rules - TripMate V7.1 (DAC_TA_V7 Mục 8.2).
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isImageUnder5MB() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    function isTripMember(tripId) {
+      return signedIn()
+        && request.auth.uid in firestore.get(/databases/(default)/documents/trips/$(tripId)).data.memberIds;
+    }
+    // create/update và delete tách riêng vì khi xóa request.resource là null
+    match /avatars/{uid}/{file} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid && isImageUnder5MB();
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    match /trips/{tripId}/{allPaths=**} {
+      allow read: if isTripMember(tripId);
+      allow create, update: if isTripMember(tripId) && isImageUnder5MB();
+      allow delete: if isTripMember(tripId);
+    }
+  }
+}
