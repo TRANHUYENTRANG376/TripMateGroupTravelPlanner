@@ -17,5 +17,6 @@
         <item name="colorOutline">@color/color_divider</item>
         <item name="colorOutlineVariant">@color/color_divider</item>
         <item name="colorError">@color/color_error_danger</item>
+        <item name="materialButtonStyle">@style/Widget.TripMate.Button</item>
     </style>
 </resources>
