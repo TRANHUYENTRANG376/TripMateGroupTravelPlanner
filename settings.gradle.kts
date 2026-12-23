@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "TripMate"
 include(":app")
+include(":benchmark")
