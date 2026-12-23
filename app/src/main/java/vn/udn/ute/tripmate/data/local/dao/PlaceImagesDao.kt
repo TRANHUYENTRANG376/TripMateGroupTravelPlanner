@@ -10,7 +10,6 @@ import vn.udn.ute.tripmate.data.local.entity.PlaceImagesEntity
 
 @Dao
 interface PlaceImagesDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertImage(image: PlaceImagesEntity): Long
 
@@ -20,11 +19,13 @@ interface PlaceImagesDao {
     @Update
     suspend fun updateImage(image: PlaceImagesEntity)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM place_images
         WHERE place_id = :placeId
         ORDER BY sort_order ASC
-    """)
+    """,
+    )
     fun getImagesByPlace(placeId: Long): Flow<List<PlaceImagesEntity>>
 
     @Query("DELETE FROM place_images WHERE image_id = :imageId")
@@ -33,10 +34,12 @@ interface PlaceImagesDao {
     @Query("DELETE FROM place_images WHERE place_id = :placeId")
     suspend fun deleteImagesByPlace(placeId: Long)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM place_images
         WHERE place_id = :placeId
         ORDER BY sort_order ASC
-    """)
+    """,
+    )
     suspend fun getImagesByPlaceOnce(placeId: Long): List<PlaceImagesEntity>
 }
