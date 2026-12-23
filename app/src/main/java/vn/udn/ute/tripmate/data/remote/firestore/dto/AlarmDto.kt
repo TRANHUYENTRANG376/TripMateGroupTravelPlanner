@@ -11,7 +11,7 @@ data class AlarmDto(
     val departTimeMin: Int = 0,
     val firstActivityTitle: String = "",
     @get:PropertyName("isManual") @set:PropertyName("isManual") var isManual: Boolean = false,
-    @get:PropertyName("isEnabled") @set:PropertyName("isEnabled") var isEnabled: Boolean = true
+    @get:PropertyName("isEnabled") @set:PropertyName("isEnabled") var isEnabled: Boolean = true,
 )
 
 data class PrepConfigDto(
@@ -21,7 +21,7 @@ data class PrepConfigDto(
     val breakfastMin: Int = 30,
     val bufferMin: Int = 15,
     val autoAlarmEnabled: Boolean = true,
-    val updatedAt: Timestamp = Timestamp(0, 0)
+    val updatedAt: Timestamp = Timestamp(0, 0),
 )
 
 data class ActivityDto(
@@ -41,5 +41,5 @@ data class ActivityDto(
     val costEstimate: Long = 0L,
     val note: String? = null,
     val status: String = "PENDING",
-    val updatedAt: Timestamp = Timestamp(0, 0)
+    val updatedAt: Timestamp = Timestamp(0, 0),
 )
