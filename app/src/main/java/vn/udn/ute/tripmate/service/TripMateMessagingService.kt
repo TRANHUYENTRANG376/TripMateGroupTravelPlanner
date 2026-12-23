@@ -23,10 +23,9 @@ import vn.udn.ute.tripmate.TripMateApplication
  *   tự hiện qua kênh mặc định khai báo trong Manifest.
  */
 class TripMateMessagingService : FirebaseMessagingService() {
-
     private val container get() = (application as TripMateApplication).container
 
-    // TODO(Trang): FCM 26 đã deprecated, quyết định trước/sau P7
+    
     override fun onNewToken(token: String) {
         container.appScope.launch { container.authRepository.registerFcmToken(token) }
     }
@@ -36,19 +35,26 @@ class TripMateMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: message.data[KEY_BODY].orEmpty()
         if (!canNotify()) return
 
-        val open = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val contentIntent = PendingIntent.getActivity(
-            this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val notification = NotificationCompat.Builder(this, TripMateApplication.CHANNEL_GROUP)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent)
-            .build()
+        val open =
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val contentIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                open,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            NotificationCompat
+                .Builder(this, TripMateApplication.CHANNEL_GROUP)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .build()
         // Mỗi thông báo một id để không đè nhau; messageId do FCM cấp.
         val id = (message.messageId ?: "${System.nanoTime()}").hashCode()
         runCatching { NotificationManagerCompat.from(this).notify(id, notification) }
