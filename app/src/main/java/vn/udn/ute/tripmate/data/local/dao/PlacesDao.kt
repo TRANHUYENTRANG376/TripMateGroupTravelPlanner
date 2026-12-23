@@ -10,7 +10,6 @@ import vn.udn.ute.tripmate.data.local.entity.PlacesEntity
 
 @Dao
 interface PlacesDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertPlace(place: PlacesEntity): Long
 
@@ -26,19 +25,23 @@ interface PlacesDao {
     @Query("SELECT * FROM places ORDER BY name ASC")
     fun getAllPlaces(): Flow<List<PlacesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM places
         WHERE category = :category
         ORDER BY rating_avg DESC
-    """)
+    """,
+    )
     fun getPlacesByCategory(category: String): Flow<List<PlacesEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM places
         WHERE name LIKE '%' || :keyword || '%'
         OR address LIKE '%' || :keyword || '%'
         ORDER BY name ASC
-    """)
+    """,
+    )
     fun searchPlaces(keyword: String): Flow<List<PlacesEntity>>
 
     @Query("DELETE FROM places WHERE place_id = :placeId")
@@ -50,26 +53,29 @@ interface PlacesDao {
     @Query("SELECT * FROM places WHERE place_id IN (:placeIds)")
     suspend fun getPlacesByIds(placeIds: List<Long>): List<PlacesEntity>
 
-
-    @Query("""
+    @Query(
+        """
         SELECT * FROM places
         WHERE category = :category
         AND (name LIKE '%' || :keyword || '%' OR address LIKE '%' || :keyword || '%')
         ORDER BY rating_avg DESC, name ASC
-    """)
+    """,
+    )
     fun searchPlacesByCategory(
         keyword: String,
-        category: String
+        category: String,
     ): Flow<List<PlacesEntity>>
 
-    @Query("""
+    @Query(
+        """
         UPDATE places
         SET rating_avg = :ratingAvg, review_count = :reviewCount
         WHERE place_id = :placeId
-    """)
+    """,
+    )
     suspend fun updatePlaceRatingStats(
         placeId: Long,
         ratingAvg: Double,
-        reviewCount: Int
+        reviewCount: Int,
     )
 }
