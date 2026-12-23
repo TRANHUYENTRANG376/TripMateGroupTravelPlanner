@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaceRatingSummaryTest {
-
     @Test
     fun averageFromReviews_roundedToOneDecimal() {
         val summary = PlaceRepository.summarizeRating(listOf(5, 4, 4), fallbackAvg = 1.0, fallbackCount = 99)
