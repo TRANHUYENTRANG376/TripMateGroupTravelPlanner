@@ -8,7 +8,9 @@
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/**/*.test.mjs\"",
-    "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-tripmate \"npm test\""
+    "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-tripmate \"npm test\"",
+    "emulator:start": "firebase emulators:start --only auth,firestore --project demo-tripmate",
+    "emulator:seed": "node scripts/seed-emulator.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
