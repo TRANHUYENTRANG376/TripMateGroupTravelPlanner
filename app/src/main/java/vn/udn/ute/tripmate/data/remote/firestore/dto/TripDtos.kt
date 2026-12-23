@@ -26,13 +26,15 @@ data class TripDto(
     val createdBy: String = "",
     val memberIds: List<String> = emptyList(),
     val createdAt: Timestamp = Timestamp(0, 0),
-    val updatedAt: Timestamp = Timestamp(0, 0)
+    val updatedAt: Timestamp = Timestamp(0, 0),
 )
 
 /** tripCodes/{code}: mã dạng TRIP-XXXX, client không đọc trực tiếp. */
 data class TripCodeDto(
     val tripId: String = "",
-    val createdAt: Timestamp = Timestamp(0, 0)
+    val createdAt: Timestamp = Timestamp(0, 0),
+    /** CHẾ ĐỘ SPARK (S1): tên chuyến để màn Nhập mã hiện cho người xin tham gia (họ chưa đọc được trips). */
+    val tripName: String = "",
 )
 
 /** trips/{id}/members/{uid}: isActive phải gắn @get:/@set:PropertyName (Mục 12.3). */
@@ -47,5 +49,5 @@ data class MemberDto(
     val bankCode: String? = null,
     val bankAccountNo: String? = null,
     val bankAccountName: String? = null,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
 )
