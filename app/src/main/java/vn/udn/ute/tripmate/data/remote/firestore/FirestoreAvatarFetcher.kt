@@ -10,6 +10,7 @@ import coil.fetch.Fetcher
 import coil.fetch.SourceResult
 import coil.request.Options
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import okio.Buffer
@@ -27,9 +28,18 @@ class FirestoreAvatarFetcher(
     private val db: () -> FirebaseFirestore,
 ) : Fetcher {
     override suspend fun fetch(): FetchResult {
-        val snapshot = withTimeout(Constants.NETWORK_TIMEOUT_MS) { db().collection(COLLECTION).document(uid).get().await() }
-        val data = snapshot.getString(FIELD_DATA) ?: throw IOException("Chưa có ảnh đại diện")
-        val bytes = Base64.decode(data, Base64.DEFAULT)
+        // Ảnh vừa đổi: tài liệu users đã đổi tham chiếu (ghi cục bộ) trước khi batch avatars/{uid} lên server xong,
+        // nên đọc lần đầu có thể chưa thấy ảnh. Thử lại vài lần thay vì hiện chữ cái đầu mãi mãi.
+        var data: String? = null
+        repeat(READ_ATTEMPTS) { attempt ->
+            if (data == null) {
+                if (attempt > 0) delay(READ_RETRY_DELAY_MS)
+                val snapshot = withTimeout(Constants.NETWORK_TIMEOUT_MS) { db().collection(COLLECTION).document(uid).get().await() }
+                data = snapshot.getString(FIELD_DATA)
+            }
+        }
+        val encoded = data ?: throw IOException("Chưa có ảnh đại diện")
+        val bytes = Base64.decode(encoded, Base64.DEFAULT)
         return SourceResult(
             source = ImageSource(Buffer().write(bytes), options.context),
             mimeType = "image/jpeg",
@@ -50,5 +60,7 @@ class FirestoreAvatarFetcher(
     companion object {
         const val COLLECTION = "avatars"
         const val FIELD_DATA = "data"
+        private const val READ_ATTEMPTS = 4
+        private const val READ_RETRY_DELAY_MS = 700L
     }
 }
