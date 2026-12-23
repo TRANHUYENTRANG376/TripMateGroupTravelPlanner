@@ -1,55 +1,293 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F7FA"
-    android:fillViewport="true">
+    android:background="@color/color_bg_screen"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_vertical|start"
+            android:background="@drawable/bg_back_button"
+            android:contentDescription="@string/cd_back"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_chevron_left"
+            app:tint="@color/color_text_primary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="Sở thích chuyến đi"
+            android:textColor="@color/color_text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Bạn thích phong cách nào?"
+                android:textColor="@color/color_text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="TripMate sẽ sắp xếp lịch trình phù hợp nhất với nhóm của bạn."
+                android:textColor="@color/color_text_secondary"
+                android:textSize="14sp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+                app:cardBackgroundColor="@color/color_bg_surface"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/color_border_card"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Nhịp độ di chuyển"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/cgPrefPace"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        app:chipSpacingHorizontal="8dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/chipPaceRelaxed"
+                            android:text="Thư thả"
+                            android:textColor="@color/selector_chip_text"
+                            app:checkedIconVisible="false"
+                            app:chipBackgroundColor="@color/selector_chip_bg"
+                            app:chipCornerRadius="18dp"
+                            app:chipMinHeight="42dp"
+                            android:textSize="14sp"
+                            app:chipStrokeWidth="0dp" />
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/chipPaceBalanced"
+                            android:text="Cân bằng"
+                            android:textColor="@color/selector_chip_text"
+                            app:checkedIconVisible="false"
+                            app:chipBackgroundColor="@color/selector_chip_bg"
+                            app:chipCornerRadius="18dp"
+                            app:chipMinHeight="42dp"
+                            android:textSize="14sp"
+                            app:chipStrokeWidth="0dp" />
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/chipPaceExplore"
+                            android:text="Khám phá"
+                            android:textColor="@color/selector_chip_text"
+                            app:checkedIconVisible="false"
+                            app:chipBackgroundColor="@color/selector_chip_bg"
+                            app:chipCornerRadius="18dp"
+                            app:chipMinHeight="42dp"
+                            android:textSize="14sp"
+                            app:chipStrokeWidth="0dp" />
+                    </com.google.android.material.chip.ChipGroup>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+                app:cardBackgroundColor="@color/color_bg_surface"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/color_border_card"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Chủ đề yêu thích"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <!-- V7: chủ đề theo enum PlaceCategory (DAC_TA_V7 Mục 2.4); chip tạo trong AiPreferenceFragment -->
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupTopics"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="4dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:theme="@style/ThemeOverlay.TripMate.FlatSurface"
+                app:cardBackgroundColor="@color/color_bg_surface"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/color_border_card"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Mức chi tiêu"
+                        android:textColor="@color/color_text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/cgPrefBudget"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        app:chipSpacingHorizontal="8dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/chipBudgetEconomy"
+                            android:text="Tiết kiệm"
+                            android:textColor="@color/selector_chip_text"
+                            app:checkedIconVisible="false"
+                            app:chipBackgroundColor="@color/selector_chip_bg"
+                            app:chipCornerRadius="18dp"
+                            app:chipMinHeight="42dp"
+                            android:textSize="14sp"
+                            app:chipStrokeWidth="0dp" />
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/chipBudgetModerate"
+                            android:text="Vừa phải"
+                            android:textColor="@color/selector_chip_text"
+                            app:checkedIconVisible="false"
+                            app:chipBackgroundColor="@color/selector_chip_bg"
+                            app:chipCornerRadius="18dp"
+                            app:chipMinHeight="42dp"
+                            android:textSize="14sp"
+                            app:chipStrokeWidth="0dp" />
+
+                        <com.google.android.material.chip.Chip
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/chipBudgetLuxury"
+                            android:text="Cao cấp"
+                            android:textColor="@color/selector_chip_text"
+                            app:checkedIconVisible="false"
+                            app:chipBackgroundColor="@color/selector_chip_bg"
+                            app:chipCornerRadius="18dp"
+                            app:chipMinHeight="42dp"
+                            android:textSize="14sp"
+                            app:chipStrokeWidth="0dp" />
+                    </com.google.android.material.chip.ChipGroup>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@color/color_bg_screen"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Sở thích du lịch"
-            android:textColor="#202B3C"
-            android:textSize="25sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Chọn những trải nghiệm bạn yêu thích để TripMate gợi ý lịch trình phù hợp."
-            android:textColor="#667085"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Bạn yêu thích điều gì?"
-            android:textColor="#344054"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <!-- V7: chủ đề theo enum PlaceCategory (DAC_TA_V7 Mục 2.4); chip tạo trong AiPreferenceFragment -->
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chipGroupTopics"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
-
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGenerateTrip"
+            style="@style/Widget.TripMate.Button.Primary"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="24dp"
-            android:text="Tạo lịch trình cho tôi"
-            android:textAllCaps="false" />
+            android:layout_height="wrap_content"
+            android:text="Tạo lịch trình tự động"
+            app:icon="@drawable/ic_sparkle"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp" />
 
+        <!-- CHẾ ĐỘ SPARK (S4): tự lập lịch, không cần bộ sinh lịch -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnManualPlan"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/trip_action_manual_plan" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>
