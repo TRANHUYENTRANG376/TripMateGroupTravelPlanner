@@ -40,7 +40,7 @@ data class NewActivity(
  * Lịch trình theo ngày (K-01; DAC_TA_V7 Mục 5.1, 7.2). trips/{tripId}/activities.
  * Truy vấn (dayIndex, orderIndex) khớp chỉ mục tổng hợp "activities: dayIndex ASC, orderIndex ASC" trong firestore.indexes.json.
  * Ghi không await; lỗi qua WriteEvents. Hoạt động đầu ngày (orderIndex nhỏ nhất) đổi, kể cả từ máy khác qua snapshot,
- * thì gọi PrepRepository.syncAlarmForDay. Ghi hoạt động do AI sinh nằm ở TripRepository.saveGeneratedActivities (Trang).
+ * thì gọi PrepRepository.syncAlarmForDay. Ghi hoạt động do AI sinh nằm ở TripRepository.saveGeneratedActivities.
  */
 class ScheduleRepository(
     private val db: () -> FirebaseFirestore,
