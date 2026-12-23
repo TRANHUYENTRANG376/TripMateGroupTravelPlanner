@@ -10,3 +10,11 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# V7 (BAO_CAO Mục 4.1): Firestore ánh xạ DTO bằng reflection; thiếu rule này, bản release lỗi mà bản debug vẫn chạy.
+-keep class vn.udn.ute.tripmate.data.remote.firestore.dto.** { *; }
+# Server SQL: Gson ánh xạ theo tên trường bằng reflection.
+-keep class vn.udn.ute.tripmate.data.remote.sql.** { *; }
+-keepattributes *Annotation*, Signature
+# P6 Crashlytics (firebase.google.com/docs/crashlytics/android/get-deobfuscated-reports): giữ số dòng và tên lớp ngoại lệ.
+-keepattributes SourceFile,LineNumberTable
+-keep public class * extends java.lang.Exception
