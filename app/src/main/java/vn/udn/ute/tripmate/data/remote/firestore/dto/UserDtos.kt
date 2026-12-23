@@ -13,15 +13,15 @@ data class UserDto(
     val bankAccountName: String? = null,
     val fcmTokens: List<String> = emptyList(),
     val createdAt: Timestamp = Timestamp(0, 0),
-    val updatedAt: Timestamp = Timestamp(0, 0)
+    val updatedAt: Timestamp = Timestamp(0, 0),
 )
 
 /** users/{uid}/favorites/{placeId}: ID = placeId. */
 data class FavoriteDto(
-    val savedAt: Timestamp = Timestamp(0, 0)
+    val savedAt: Timestamp = Timestamp(0, 0),
 )
 
 /** phoneIndex/{phone}: chỉ tạo khi chưa tồn tại, không ai đọc trực tiếp. */
 data class PhoneIndexDto(
-    val uid: String = ""
+    val uid: String = "",
 )
