@@ -10,32 +10,40 @@ import vn.udn.ute.tripmate.data.local.entity.PrepConfigsEntity
 
 @Dao
 interface PrepConfigsDao {
-
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertConfig(config: PrepConfigsEntity): Long
 
     @Update
     suspend fun updateConfig(config: PrepConfigsEntity)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM prep_configs
         WHERE trip_id = :tripId AND user_id = :userId
         LIMIT 1
-    """)
+    """,
+    )
     suspend fun getConfig(
         tripId: Long,
-        userId: Long
+        userId: Long,
     ): PrepConfigsEntity?
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM prep_configs
         WHERE trip_id = :tripId
-    """)
+    """,
+    )
     fun getConfigsByTrip(tripId: Long): Flow<List<PrepConfigsEntity>>
 
-    @Query("""
+    @Query(
+        """
         DELETE FROM prep_configs
         WHERE trip_id = :tripId AND user_id = :userId
-    """)
-    suspend fun deleteConfig(tripId: Long, userId: Long)
+    """,
+    )
+    suspend fun deleteConfig(
+        tripId: Long,
+        userId: Long,
+    )
 }
