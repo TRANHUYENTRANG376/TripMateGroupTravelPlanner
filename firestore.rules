@@ -1,0 +1,398 @@
+// Firestore Security Rules - TripMate V7.1 (DAC_TA_V7 Mục 5.7, bản V7.1 theo Mục 12.1).
+// Kiểm thử: rules-tests (R-01 đến R-16) trên Firebase Emulator trước mỗi lần triển khai.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function tripDoc(tripId) {
+      return get(/databases/$(database)/documents/trips/$(tripId));
+    }
+    function isMember(tripId) {
+      return signedIn() && request.auth.uid in tripDoc(tripId).data.memberIds;
+    }
+    function isLeader(tripId) {
+      return signedIn() && tripDoc(tripId).data.createdBy == request.auth.uid;
+    }
+    // Web admin khóa tài khoản bằng users/{uid}.disabled = true (chỉ Admin SDK ghi được: userKeys() không có trường này).
+    // Chỉ kiểm khi tạo chuyến và xin tham gia (ít thao tác, tốn 1 lượt đọc); các thao tác khác app tự đăng xuất.
+    function notDisabled() {
+      let ref = /databases/$(database)/documents/users/$(request.auth.uid);
+      return !(exists(ref) && get(ref).data.get('disabled', false) == true);
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    // CHẾ ĐỘ SPARK (S1): memberIds mới = cũ + đúng một uid ở cuối, và uid đó chuyển PENDING -> APPROVED
+    // trong cùng lần ghi (get = trước, getAfter = sau).
+    function approvesOne(newIds, oldIds, tripId) {
+      return newIds.size() == oldIds.size() + 1
+        && newIds == oldIds.concat([newIds[newIds.size() - 1]])
+        && !(newIds[newIds.size() - 1] in oldIds)
+        && get(/databases/$(database)/documents/trips/$(tripId)/members/$(newIds[newIds.size() - 1])).data.joinStatus == 'PENDING'
+        && getAfter(/databases/$(database)/documents/trips/$(tripId)/members/$(newIds[newIds.size() - 1])).data.joinStatus == 'APPROVED';
+    }
+
+    // S2: hồ sơ chỉ chủ tài khoản đọc/ghi, kiểm tra tên trường và kiểu; đổi SĐT phải đi cùng phoneIndex.
+    function userKeys() {
+      return ['email', 'phoneNumber', 'fullName', 'avatarUrl', 'bankCode', 'bankAccountNo', 'bankAccountName',
+              'fcmTokens', 'createdAt', 'updatedAt'];
+    }
+    function nullOrString(data, key) {
+      return data.get(key, null) == null || data[key] is string;
+    }
+    function validUser(data) {
+      return (!('fullName' in data) || data.fullName is string)
+        && (!('email' in data) || data.email is string)
+        && (!('fcmTokens' in data) || data.fcmTokens is list)
+        && nullOrString(data, 'phoneNumber')
+        && nullOrString(data, 'avatarUrl')
+        && nullOrString(data, 'bankCode')
+        && nullOrString(data, 'bankAccountNo')
+        && nullOrString(data, 'bankAccountName');
+    }
+    // SĐT mới (nếu có) phải được giữ chỗ bằng phoneIndex/{số} của chính mình trong cùng lần ghi.
+    function phoneReserved(uid, oldPhone) {
+      return request.resource.data.get('phoneNumber', null) == oldPhone
+        || request.resource.data.get('phoneNumber', null) == null
+        || getAfter(/databases/$(database)/documents/phoneIndex/$(request.resource.data.phoneNumber)).data.uid == uid;
+    }
+    // Trường đã có giá trị thì không đổi được (email, createdAt).
+    function keeps(key) {
+      return !(key in resource.data) || request.resource.data.get(key, null) == resource.data[key];
+    }
+
+    // Ảnh đại diện (gói Spark, không có Storage): base64 JPEG 256x256 đã nén <= ~60 KB.
+    // Ai đã đăng nhập cũng đọc được (thành viên cùng chuyến cần thấy ảnh); chỉ chủ tài khoản ghi/xóa ảnh của mình.
+    match /avatars/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'mime', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() > 0
+        && request.resource.data.data.size() <= 90000
+        && request.resource.data.mime == 'image/jpeg';
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(userKeys())
+        && validUser(request.resource.data)
+        && phoneReserved(uid, null);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(userKeys())
+        && validUser(request.resource.data)
+        && keeps('email') && keeps('createdAt')
+        && phoneReserved(uid, resource.data.get('phoneNumber', null));
+      match /favorites/{placeId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // create chỉ thành công khi tài liệu chưa tồn tại => số điện thoại không trùng
+    match /phoneIndex/{phone} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, update: if false;
+      // S2: đổi SĐT xóa chỉ mục cũ trong cùng batch (trước đây Rules cấm nên đổi SĐT luôn lỗi). Chỉ xóa được
+      // chỉ mục của mình khi hồ sơ không còn dùng số đó.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phoneNumber', null) != phone;
+    }
+
+    // CHẾ ĐỘ SPARK (S1, lệch đặc tả V7 Mục 5.7: V7 cấm client đọc tripCodes và để joinTripByCode tra mã).
+    // Người đăng nhập chỉ được GET đúng một mã (không list) để biết tripId, tripName trước khi xin tham gia.
+    // Rủi ro đã chấp nhận: không giới hạn tần suất được bằng Rules nên mã 4 ký tự có thể bị dò; người dò
+    // chỉ biết tripId, tripName và chỉ tạo được yêu cầu PENDING chờ Trưởng nhóm duyệt.
+    match /tripCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      // client chỉ tạo mã cho chuyến do chính mình tạo (xét trạng thái sau khi transaction ghi xong)
+      allow create: if signedIn()
+        && code.matches('TRIP-[0-9A-Z]{4}')
+        && request.resource.data.tripId is string
+        && request.resource.data.keys().hasOnly(['tripId', 'tripName', 'createdAt'])
+        && (!('tripName' in request.resource.data) || request.resource.data.tripName is string)
+        && getAfter(/databases/$(database)/documents/trips/$(request.resource.data.tripId))
+             .data.createdBy == request.auth.uid;
+      // Trưởng nhóm cập nhật tên hiển thị khi đổi tên chuyến; không đổi được tripId.
+      allow update: if signedIn()
+        && get(/databases/$(database)/documents/trips/$(resource.data.tripId)).data.createdBy == request.auth.uid
+        && onlyChanges(['tripName'])
+        && request.resource.data.tripName is string;
+      allow delete: if false;
+    }
+
+    // Báo cáo vi phạm: client chỉ tạo, không đọc; Web admin (Admin SDK) xử lý.
+    match /reports/{id} {
+      allow create: if signedIn() && notDisabled()
+        && request.resource.data.keys().hasOnly(['reporterUid', 'targetType', 'targetId', 'reason', 'status', 'createdAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.targetType in ['REVIEW', 'TRIP', 'USER']
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 200
+        && request.resource.data.reason is string && request.resource.data.reason.size() >= 1
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.status == 'OPEN'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Cấu hình do web admin ghi: giới hạn nhập mã mời, thông báo chung. Client chỉ đọc.
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /places/{placeId} {
+      allow read: if signedIn();
+      allow write: if false;
+      match /reviews/{uid} {
+        allow read: if signedIn();
+        // Web admin ẩn đánh giá (hidden, hiddenReason); chủ đánh giá chỉ được gửi khiếu nại (appeal).
+        allow create: if signedIn() && request.auth.uid == uid
+          && notDisabled()
+          && !request.resource.data.keys().hasAny(['hidden', 'hiddenReason', 'appeal', 'hiddenAt', 'hiddenBy'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() <= 1000;
+        allow update: if signedIn() && request.auth.uid == uid
+          && notDisabled()
+          && ((request.resource.data.get('hidden', false) == resource.data.get('hidden', false)
+               && request.resource.data.get('hiddenReason', null) == resource.data.get('hiddenReason', null)
+               && request.resource.data.get('appeal', null) == resource.data.get('appeal', null)
+               && resource.data.get('hidden', false) == false)
+              || (resource.data.get('hidden', false) == true
+                  && onlyChanges(['appeal'])
+                  && request.resource.data.appeal is string
+                  && request.resource.data.appeal.size() <= 500))
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() <= 1000;
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /trips/{tripId} {
+      // Dùng resource.data.memberIds, KHÔNG dùng get() trên chính tài liệu này:
+      // quy tắc đánh giá theo tập kết quả có thể có của truy vấn, nên truy vấn
+      // "chuyến của tôi" (where memberIds array-contains uid) chỉ qua được cách này.
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+      allow create: if signedIn() && notDisabled()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.endDate >= request.resource.data.startDate
+        // T1: bộ đếm AI chỉ do server ghi (lên Blaze); client không được tạo sẵn.
+        && !request.resource.data.keys().hasAny(['aiGenerateDate', 'aiGenerateCount', 'joinDisabled', 'isDeleted', 'deletedAt']);
+      allow update: if isLeader(tripId)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.memberIds == resource.data.memberIds
+        // S2: mã chuyến và bộ đếm AI không sửa được từ client; status chỉ PLANNING hoặc CANCELLED.
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['tripCode', 'aiGenerateDate', 'aiGenerateCount', 'joinDisabled', 'isDeleted', 'deletedAt',
+                       'deletedBy', 'deleteReason'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+          || request.resource.data.status in ['PLANNING', 'CANCELLED']);
+      // CHẾ ĐỘ SPARK (S1): duyệt thành viên trong app thay cho Function reviewJoinRequest.
+      // Trưởng nhóm thêm đúng MỘT uid vào cuối memberIds (arrayUnion) trong cùng batch chuyển members/{uid}
+      // từ PENDING sang APPROVED + isActive.
+      allow update: if isLeader(tripId)
+        && onlyChanges(['memberIds', 'updatedAt'])
+        && approvesOne(request.resource.data.memberIds, resource.data.memberIds, tripId);
+      // CHẾ ĐỘ SPARK (S1): thành viên tự rời thay cho Function leaveTrip. Chỉ tự bỏ chính mình khỏi memberIds,
+      // trong cùng batch đặt members/{uid}.isActive = false. Trưởng nhóm không rời được (phải hủy chuyến).
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.memberIds
+        && resource.data.createdBy != request.auth.uid
+        && onlyChanges(['memberIds', 'updatedAt'])
+        && request.resource.data.memberIds == resource.data.memberIds.removeAll([request.auth.uid])
+        && getAfter(/databases/$(database)/documents/trips/$(tripId)/members/$(request.auth.uid))
+             .data.isActive == false;
+      // CHẾ ĐỘ SPARK (S2): không xóa hẳn từ client; dùng hủy chuyến (status = CANCELLED).
+      allow delete: if false;
+
+      match /members/{uid} {
+        function tripAfter() {
+          return getAfter(/databases/$(database)/documents/trips/$(tripId));
+        }
+        // Trường người xin tham gia tự điền (thông tin ngân hàng tự chép từ hồ sơ của mình).
+        function requestKeys() {
+          return ['nickname', 'role', 'subRole', 'joinStatus', 'isActive', 'joinedAt', 'leftAt',
+                  'bankCode', 'bankAccountNo', 'bankAccountName', 'avatarUrl'];
+        }
+        function isPendingRequest() {
+          return request.resource.data.role == 'MEMBER'
+            && request.resource.data.joinStatus == 'PENDING'
+            && request.resource.data.isActive == false
+            && request.resource.data.leftAt == null
+            && request.resource.data.nickname is string
+            && request.resource.data.nickname.size() > 0
+            && request.resource.data.nickname.size() <= 50
+            && !(uid in tripDoc(tripId).data.memberIds)
+            && tripDoc(tripId).data.status != 'CANCELLED'
+            // Web admin vô hiệu hóa mã mời / xóa mềm chuyến: không nhận người mới.
+            && tripDoc(tripId).data.get('joinDisabled', false) != true
+            && tripDoc(tripId).data.get('isDeleted', false) != true;
+        }
+
+        allow read: if isMember(tripId) || request.auth.uid == uid;
+        // Trưởng nhóm tự tạo tài liệu thành viên của mình cùng lúc tạo chuyến
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.role == 'LEADER'
+          && getAfter(/databases/$(database)/documents/trips/$(tripId))
+               .data.createdBy == uid;
+        // CHẾ ĐỘ SPARK (S1): tự xin tham gia cho CHÍNH MÌNH, chỉ ở trạng thái PENDING, chưa hoạt động.
+        allow create: if signedIn() && request.auth.uid == uid && notDisabled()
+          && request.resource.data.keys().hasOnly(requestKeys())
+          && isPendingRequest();
+        // thành viên chỉ sửa được thông tin cá nhân của mình
+        allow update: if signedIn() && request.auth.uid == uid
+          && onlyChanges(['nickname', 'bankCode', 'bankAccountNo', 'bankAccountName', 'avatarUrl']);
+        // CHẾ ĐỘ SPARK (S1): xin lại sau khi bị từ chối hoặc đã rời (về PENDING, không tự đặt APPROVED).
+        allow update: if signedIn() && request.auth.uid == uid
+          && (resource.data.joinStatus == 'REJECTED'
+            || (resource.data.joinStatus == 'APPROVED' && resource.data.isActive == false))
+          && request.resource.data.keys().hasOnly(requestKeys())
+          && request.resource.data.get('subRole', null) == resource.data.get('subRole', null)
+          && isPendingRequest();
+        // CHẾ ĐỘ SPARK (S1): Trưởng nhóm duyệt; cùng batch phải thêm uid vào trips.memberIds.
+        allow update: if isLeader(tripId)
+          && resource.data.joinStatus == 'PENDING'
+          && request.resource.data.joinStatus == 'APPROVED'
+          && request.resource.data.isActive == true
+          && onlyChanges(['joinStatus', 'isActive', 'leftAt'])
+          && request.resource.data.leftAt == null
+          && uid in tripAfter().data.memberIds;
+        // CHẾ ĐỘ SPARK (S1): Trưởng nhóm từ chối yêu cầu đang chờ.
+        allow update: if isLeader(tripId)
+          && resource.data.joinStatus == 'PENDING'
+          && request.resource.data.joinStatus == 'REJECTED'
+          && request.resource.data.isActive == false
+          && onlyChanges(['joinStatus', 'isActive']);
+        // CHẾ ĐỘ SPARK (S1): tự rời nhóm; cùng batch phải bỏ uid khỏi trips.memberIds. Trưởng nhóm không rời.
+        // Chặn rời khi còn số dư chỉ làm ở app (Rules không cộng được expenses/settlements).
+        allow update: if signedIn() && request.auth.uid == uid
+          && tripDoc(tripId).data.createdBy != uid
+          && resource.data.joinStatus == 'APPROVED'
+          && resource.data.isActive == true
+          && request.resource.data.isActive == false
+          && request.resource.data.leftAt is timestamp
+          && onlyChanges(['isActive', 'leftAt'])
+          && !(uid in tripAfter().data.memberIds);
+        allow delete: if false;
+      }
+
+      // Tách create/update khỏi delete: khi xóa, request.resource là null nên điều kiện
+      // kiểm tra dữ liệu mới sẽ lỗi và làm từ chối việc xóa.
+      function validActivity() {
+        return request.resource.data.dayIndex is int
+          && request.resource.data.dayIndex >= 1
+          && request.resource.data.startTimeMin is int
+          && request.resource.data.startTimeMin >= 0
+          && request.resource.data.startTimeMin <= 1439;
+      }
+      // Tạo mới, hoặc sửa mà đổi dayIndex, thì dayIndex không vượt số ngày chuyến (giống alarms ở T1).
+      // Sửa giữ nguyên dayIndex vẫn được, nên rút ngắn chuyến không khóa hoạt động cũ; xóa không xét dữ liệu.
+      match /activities/{id} {
+        allow read, delete: if isMember(tripId);
+        allow create: if isMember(tripId) && validActivity()
+          && request.resource.data.dayIndex <= tripDays();
+        allow update: if isMember(tripId) && validActivity()
+          && (request.resource.data.dayIndex == resource.data.dayIndex
+            || request.resource.data.dayIndex <= tripDays());
+      }
+
+      match /prepConfigs/{uid} {
+        allow read, write: if isMember(tripId) && request.auth.uid == uid;
+      }
+
+      // T1: số ngày của chuyến, tính cả hai đầu (startDate/endDate là 00:00 giờ Việt Nam; cộng nửa ngày để làm tròn).
+      function tripDays() {
+        return ((tripDoc(tripId).data.endDate - tripDoc(tripId).data.startDate).seconds() + 43200) / 86400 + 1;
+      }
+
+      // Báo thức: ID = {uid}_{dayIndex}. Đọc theo truy vấn where userId == uid;
+      // khi tạo mới chưa có resource nên phải xét request.resource.
+      match /alarms/{id} {
+        allow read, delete: if isMember(tripId) && resource.data.userId == request.auth.uid;
+        allow create: if isMember(tripId)
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.dayIndex is int
+          && request.resource.data.dayIndex >= 1
+          // T1: chỉ chặn lúc tạo (dayIndex không đổi được khi sửa), nên rút ngắn chuyến vẫn tắt/sửa được báo thức cũ.
+          && request.resource.data.dayIndex <= tripDays()
+          && id == request.auth.uid + '_' + string(request.resource.data.dayIndex);
+        allow update: if isMember(tripId)
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.dayIndex == resource.data.dayIndex;
+      }
+
+      match /expenses/{id} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          && request.resource.data.payerId in tripDoc(tripId).data.memberIds
+          // CHẾ ĐỘ SPARK (S1): người PENDING/đã rời (không có trong memberIds) không được chia tiền.
+          && request.resource.data.splits.keys().hasOnly(tripDoc(tripId).data.memberIds);
+        allow update: if isMember(tripId)
+          && (resource.data.createdBy == request.auth.uid || isLeader(tripId))
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          // Sửa khoản cũ: giữ được người đã rời có sẵn trong splits, không thêm người ngoài memberIds.
+          && request.resource.data.splits.keys().hasOnly(tripDoc(tripId).data.memberIds.concat(resource.data.splits.keys()));
+        allow delete: if isMember(tripId)
+          && (resource.data.createdBy == request.auth.uid || isLeader(tripId));
+      }
+
+      // Chỉ bên trả, bên nhận hoặc Trưởng nhóm được đánh dấu hoặc hoàn tác một khoản tất toán
+      match /settlements/{id} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId)
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          && (request.resource.data.fromId == request.auth.uid
+            || request.resource.data.toId == request.auth.uid
+            || isLeader(tripId));
+        allow delete: if isMember(tripId)
+          && (resource.data.fromId == request.auth.uid
+            || resource.data.toId == request.auth.uid
+            || isLeader(tripId));
+        allow update: if false;
+      }
+
+      match /polls/{pid} {
+        allow read: if isMember(tripId);
+        allow create: if isMember(tripId)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.status == 'OPEN';
+        // Người tạo hoặc Trưởng nhóm sửa tự do (kể cả đóng bình chọn);
+        // thành viên khác chỉ được thêm phương án (trường options) khi còn mở.
+        allow update: if isMember(tripId) && (
+          resource.data.createdBy == request.auth.uid
+          || isLeader(tripId)
+          || (resource.data.status == 'OPEN'
+            && request.time < resource.data.deadlineAt
+            && onlyChanges(['options'])));
+        allow delete: if false;
+
+        match /votes/{uid} {
+          allow read: if isMember(tripId);
+          allow create, update: if isMember(tripId) && request.auth.uid == uid
+            && request.resource.data.optionId is string
+            && get(/databases/$(database)/documents/trips/$(tripId)/polls/$(pid))
+                 .data.status == 'OPEN'
+            && request.time < get(/databases/$(database)/documents/trips/$(tripId)/polls/$(pid))
+                 .data.deadlineAt;
+          allow delete: if false;
+        }
+      }
+    }
+  }
+}
