@@ -39,23 +39,25 @@ class PhoneAlreadyUsedException : Exception("Số điện thoại đã được 
 class AuthRepository(
     private val auth: FirebaseAuth,
     private val db: () -> FirebaseFirestore,
-    private val messaging: FirebaseMessaging
+    private val messaging: FirebaseMessaging,
 ) {
-
     val currentUid: String? get() = auth.currentUser?.uid
 
     /** uid hiện tại; null khi chưa đăng nhập hoặc vừa đăng xuất. */
-    fun authState(): Flow<String?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
-        auth.addAuthStateListener(listener)
-        awaitClose { auth.removeAuthStateListener(listener) }
-    }.distinctUntilChanged()
+    fun authState(): Flow<String?> =
+        callbackFlow {
+            val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
+            auth.addAuthStateListener(listener)
+            awaitClose { auth.removeAuthStateListener(listener) }
+        }.distinctUntilChanged()
 
     /** Hồ sơ users/{uid} theo thời gian thực (chỉ chủ tài khoản đọc được). */
-    fun observeUser(uid: String): Flow<UserProfile?> =
-        FirestorePaths.user(db(), uid).snapshotFlow().map { it.toUserProfile() }
+    fun observeUser(uid: String): Flow<UserProfile?> = FirestorePaths.user(db(), uid).snapshotFlow().map { it.toUserProfile() }
 
-    suspend fun signIn(email: String, password: String) {
+    suspend fun signIn(
+        email: String,
+        password: String,
+    ) {
         withTimeout(Constants.NETWORK_TIMEOUT_MS) {
             auth.signInWithEmailAndPassword(email.trim(), password).await()
         }
@@ -70,10 +72,16 @@ class AuthRepository(
      * PhoneAlreadyUsedException, còn lại ném lại lỗi gốc.
      * phone đã chuẩn hóa (bỏ khoảng trắng, gạch nối) và qua FormValidator ở lớp gọi.
      */
-    suspend fun register(email: String, password: String, fullName: String, phone: String?) {
-        val user = withTimeout(Constants.NETWORK_TIMEOUT_MS) {
-            auth.createUserWithEmailAndPassword(email.trim(), password).await().user
-        } ?: throw IllegalStateException("Không tạo được tài khoản")
+    suspend fun register(
+        email: String,
+        password: String,
+        fullName: String,
+        phone: String?,
+    ) {
+        val user =
+            withTimeout(Constants.NETWORK_TIMEOUT_MS) {
+                auth.createUserWithEmailAndPassword(email.trim(), password).await().user
+            } ?: throw IllegalStateException("Không tạo được tài khoản")
 
         val now = Timestamp.now()
         val firestore = db()
@@ -81,9 +89,12 @@ class AuthRepository(
         batch.set(
             FirestorePaths.user(firestore, user.uid),
             UserDto(
-                email = email.trim(), phoneNumber = phone, fullName = fullName.trim(),
-                createdAt = now, updatedAt = now
-            )
+                email = email.trim(),
+                phoneNumber = phone,
+                fullName = fullName.trim(),
+                createdAt = now,
+                updatedAt = now,
+            ),
         )
         if (phone != null) batch.set(FirestorePaths.phoneIndex(firestore, phone), PhoneIndexDto(user.uid))
         try {
@@ -91,13 +102,15 @@ class AuthRepository(
         } catch (e: Exception) {
             // NonCancellable: vẫn dọn được khi coroutine bị hủy hoặc hết thời hạn (TimeoutCancellationException).
             withContext(NonCancellable) {
-                val deleted = runCatching {
-                    withTimeout(Constants.NETWORK_TIMEOUT_MS) { user.delete().await() }
-                }.isSuccess
+                val deleted =
+                    runCatching {
+                        withTimeout(Constants.NETWORK_TIMEOUT_MS) { user.delete().await() }
+                    }.isSuccess
                 if (!deleted) auth.signOut()
             }
             if (e is FirebaseFirestoreException &&
-                e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && phone != null
+                e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED &&
+                phone != null
             ) {
                 throw PhoneAlreadyUsedException()
             }
@@ -108,20 +121,24 @@ class AuthRepository(
 
     /** Đăng nhập Google bằng idToken (Credential Manager ở màn Auth, P4); lần đầu thì tạo users/{uid}. */
     suspend fun signInWithGoogle(idToken: String) {
-        val result = withTimeout(Constants.NETWORK_TIMEOUT_MS) {
-            auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        }
+        val result =
+            withTimeout(Constants.NETWORK_TIMEOUT_MS) {
+                auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+            }
         val user = result.user ?: throw IllegalStateException("Không đăng nhập được bằng Google")
         if (result.additionalUserInfo?.isNewUser == true) {
             val now = Timestamp.now()
-            FirestorePaths.user(db(), user.uid)
+            FirestorePaths
+                .user(db(), user.uid)
                 .set(
                     UserDto(
-                        email = user.email.orEmpty(), fullName = user.displayName.orEmpty(),
-                        avatarUrl = user.photoUrl?.toString(), createdAt = now, updatedAt = now
-                    )
-                )
-                .reportFailure("Hồ sơ")
+                        email = user.email.orEmpty(),
+                        fullName = user.displayName.orEmpty(),
+                        avatarUrl = user.photoUrl?.toString(),
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                ).reportFailure("Hồ sơ")
         }
         registerFcmToken()
     }
@@ -134,14 +151,17 @@ class AuthRepository(
      * Đổi SĐT: users/{uid}.phoneNumber, tạo phoneIndex mới và xóa phoneIndex cũ trong MỘT batch
      * (CLAUDE.md Mục 5.3: hàm dùng chung cho EditProfile). Cần mạng để biết SĐT mới có bị trùng.
      */
-    suspend fun changePhone(oldPhone: String?, newPhone: String?) {
+    suspend fun changePhone(
+        oldPhone: String?,
+        newPhone: String?,
+    ) {
         val uid = currentUid ?: throw IllegalStateException("Chưa đăng nhập")
         if (oldPhone == newPhone) return
         val firestore = db()
         val batch = firestore.batch()
         batch.update(
             FirestorePaths.user(firestore, uid),
-            mapOf("phoneNumber" to newPhone, FirestorePaths.FIELD_UPDATED_AT to FieldValue.serverTimestamp())
+            mapOf("phoneNumber" to newPhone, FirestorePaths.FIELD_UPDATED_AT to FieldValue.serverTimestamp()),
         )
         if (newPhone != null) batch.set(FirestorePaths.phoneIndex(firestore, newPhone), PhoneIndexDto(uid))
         if (oldPhone != null) batch.delete(FirestorePaths.phoneIndex(firestore, oldPhone))
@@ -161,9 +181,10 @@ class AuthRepository(
      */
     suspend fun registerFcmToken(newToken: String? = null) {
         val uid = currentUid ?: return
-        // TODO(Trang): FCM 26 đã deprecated, quyết định trước/sau P7
+        // TODO: FCM 26 đã deprecated, quyết định trước/sau P7
         val token = newToken ?: runCatching { messaging.token.await() }.getOrNull() ?: return
-        FirestorePaths.user(db(), uid)
+        FirestorePaths
+            .user(db(), uid)
             .set(mapOf(FirestorePaths.FIELD_FCM_TOKENS to FieldValue.arrayUnion(token)), SetOptions.merge())
             .reportFailure("Token thông báo")
     }
@@ -175,18 +196,19 @@ class AuthRepository(
      */
     suspend fun signOut() {
         val uid = currentUid
-        // TODO(Trang): FCM 26 đã deprecated, quyết định trước/sau P7
+        // TODO: FCM 26 đã deprecated, quyết định trước/sau P7
         val token = runCatching { messaging.token.await() }.getOrNull()
         if (uid != null && token != null) {
             runCatching {
                 withTimeout(Constants.NETWORK_TIMEOUT_MS) {
-                    FirestorePaths.user(db(), uid)
+                    FirestorePaths
+                        .user(db(), uid)
                         .update(FirestorePaths.FIELD_FCM_TOKENS, FieldValue.arrayRemove(token))
                         .await()
                 }
             }
         }
-        // TODO(Trang): FCM 26 đã deprecated, quyết định trước/sau P7
+        // TODO: FCM 26 đã deprecated, quyết định trước/sau P7
         runCatching { messaging.deleteToken().await() }
         auth.signOut()
         val firestore = db()
