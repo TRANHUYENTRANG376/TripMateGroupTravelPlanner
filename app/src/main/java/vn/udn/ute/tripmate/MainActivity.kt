@@ -94,7 +94,6 @@ class MainActivity : androidx.appcompat.app.AppCompatActivity() {
             isAppearanceLightNavigationBars = androidx.core.graphics.ColorUtils.calculateLuminance(bottom) > 0.5
         }
     }
-
     /** 0 = không giới hạn (ConstraintLayout.LayoutParams.matchConstraintMaxWidth). */
     private fun applyContentMaxWidth(fullWidth: Boolean) {
         val container = binding.mainFragmentContainer

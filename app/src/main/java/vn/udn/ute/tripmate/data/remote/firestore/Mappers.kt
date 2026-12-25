@@ -149,14 +149,12 @@ fun DocumentSnapshot.toUserProfile(): UserProfile? {
         bankAccountNo = d.bankAccountNo,
         bankAccountName = d.bankAccountName,
         isDisabled = getBoolean("disabled") == true,
-        isDeleted = getTimestamp("deletedAt") != null,
-    )
+        isDeleted = getTimestamp("deletedAt") != null,    )
 }
 
 /** Chuyến bị web admin xóa mềm (isDeleted = true, giữ 30 ngày) thì ẩn khỏi app như đã xóa. */
 fun DocumentSnapshot.toTrip(): Trip? {
-    if (getBoolean("isDeleted") == true) return null
-    val d = toObject(TripDto::class.java, ESTIMATE) ?: return null
+    if (getBoolean("isDeleted") == true) return null    val d = toObject(TripDto::class.java, ESTIMATE) ?: return null
     return Trip(
         id = id,
         tripCode = d.tripCode,
@@ -262,8 +260,7 @@ fun DocumentSnapshot.toPlaceReview(placeId: String): PlaceReview? {
         createdAtMillis = d.createdAt.toDate().time,
         hidden = d.hidden,
         hiddenReason = d.hiddenReason,
-        appeal = d.appeal,
-    )
+        appeal = d.appeal,    )
 }
 
 fun DocumentSnapshot.toFavoritePlace(): FavoritePlace? =
