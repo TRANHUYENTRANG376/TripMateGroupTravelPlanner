@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="expense_search_hint">tìm theo tên,người trả,danh mục</string>
+    <string name="expense_search_empty">Không tìm thấy khoản chi cho "%1$s"</string>
+</resources>
