@@ -123,7 +123,10 @@ class DailyActivityAdapter(
             binding.cbCompleted.setOnCheckedChangeListener(null)
             binding.cbCompleted.isChecked = isDone
             binding.cbCompleted.setOnCheckedChangeListener { _, _ -> item?.let(onToggleComplete) }
-            binding.cbCompleted.isVisible = isDone
+            binding.cbCompleted.setText(
+                if (isDone) R.string.activity_status_done else R.string.activity_status_pending,
+            )
+            binding.cbCompleted.isVisible = true
             val flags = binding.tvActivityTitle.paintFlags
             binding.tvActivityTitle.paintFlags =
                 if (isDone) flags or Paint.STRIKE_THRU_TEXT_FLAG else flags and Paint.STRIKE_THRU_TEXT_FLAG.inv()

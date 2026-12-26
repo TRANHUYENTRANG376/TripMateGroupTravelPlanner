@@ -570,6 +570,8 @@
     <string name="schedule_them_hoat_dong">Thêm hoạt động</string>
     <string name="activity_anh_hoat_dong">Ảnh hoạt động</string>
     <string name="activity_hoan_thanh">Hoàn thành</string>
+    <string name="activity_status_pending">Chưa thực hiện</string>
+    <string name="activity_status_done">Đã hoàn thành</string>
     <string name="activity_doi_gio">Đổi giờ</string>
 
     <!-- Địa điểm -->
